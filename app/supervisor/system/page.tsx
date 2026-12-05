@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { count, gt, max, sql } from 'drizzle-orm'
 import { SectionShell } from '@/components/supervisor/section-shell'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 import { db } from '@/lib/db'
 import { cameras, incidents, session, user } from '@/lib/db/schema'
 import { requireAdminPage } from '@/lib/guards'
@@ -115,7 +116,7 @@ export default async function SystemPage() {
             ].map((s) => (
               <div key={s.k} className="rounded-xl border border-border bg-secondary/40 p-3">
                 <dt className="text-xs text-muted-foreground">{s.k}</dt>
-                <dd className="mt-1 text-lg font-bold tabular-nums">{s.v}</dd>
+                <dd className="mt-1 text-lg font-bold tabular-nums">{typeof s.v === 'number' ? <AnimatedNumber value={s.v} /> : s.v}</dd>
               </div>
             ))}
           </dl>

@@ -14,7 +14,7 @@ export default async function SignUpPage() {
   if (canAccessDashboard(await getAccess())) redirect('/supervisor')
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-5 py-10">
+    <main className="page-enter flex min-h-screen items-center justify-center px-5 py-20 sm:py-10">
       <div className="glass w-full max-w-md rounded-3xl p-6 sm:p-8">
         <AinLogo compact className="mb-6 text-cyan" />
         <h1 className="text-2xl font-bold">إنشاء حساب</h1>

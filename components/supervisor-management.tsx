@@ -65,7 +65,7 @@ export function SupervisorManagement({ initial, currentUserId }: { initial: Supe
   }
 
   return (
-    <section className="glass mt-6 rounded-2xl p-5 md:p-6" aria-labelledby="supervisors-title">
+    <section className="page-enter glass mt-6 rounded-2xl p-5 md:p-6" aria-labelledby="supervisors-title">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 id="supervisors-title" className="text-xl font-bold">

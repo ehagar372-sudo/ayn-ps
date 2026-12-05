@@ -11,6 +11,7 @@ import {
   Siren,
   XCircle,
 } from 'lucide-react'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 import { SEVERITY_CLASS, type Alert } from '@/lib/surveillance-data'
 
 const ACTION_STYLE = {
@@ -29,17 +30,29 @@ const SEVERITY_BADGE: Record<Alert['severity'], string> = {
   resolved: 'منخفض',
 }
 
+type AlertStatus = 'ongoing' | 'handled' | 'filtered'
+const STATUS_LABEL: Record<AlertStatus, string> = {
+  ongoing: 'قيد المتابعة',
+  handled: 'تم التعامل (تجريبي)',
+  filtered: 'مستبعد (تجريبي)',
+}
+
 function AlertCard({
   alert,
+  status,
+  animationIndex,
   onAction,
 }: {
   alert: Alert
+  status: AlertStatus
+  animationIndex: number
   onAction: (id: string, kind: 'confirm' | 'dismiss' | 'stream') => void
 }) {
   const sev = SEVERITY_CLASS[alert.severity]
   const Icon = alert.severity === 'police' ? Siren : AlertTriangle
   return (
     <li
+      style={{ animationDelay: `${animationIndex * 45}ms` }}
       className={`relative flex flex-col gap-3 overflow-hidden rounded-xl border border-border bg-secondary/30 p-3 transition-colors animate-slide-in-feed hover:border-cyan/30 ${
         alert.severity === 'police'
           ? 'border-s-4 border-s-police'
@@ -71,6 +84,9 @@ function AlertCard({
             <span className="tabular-nums">{alert.time}</span>
             <span className="font-mono" dir="ltr">
               {alert.id}
+            </span>
+            <span className={`rounded-full border px-2 py-0.5 font-semibold ${status === 'ongoing' ? 'border-medical/40 bg-medical/10 text-medical' : status === 'handled' ? 'border-resolved/40 bg-resolved/10 text-resolved' : 'border-border bg-secondary text-muted-foreground'}`}>
+              {STATUS_LABEL[status]}
             </span>
           </div>
         </div>
@@ -114,11 +130,12 @@ function AlertCard({
             <button
               key={a.label}
               type="button"
+              disabled={status !== 'ongoing' && a.kind !== 'stream'}
               onClick={() => onAction(alert.id, a.kind)}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${ACTION_STYLE[a.kind]}`}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-45 ${ACTION_STYLE[a.kind]}`}
             >
               <ActionIcon className="size-3.5" aria-hidden />
-              {a.label}
+              {a.kind === 'stream' ? 'عرض موقع الكاميرا' : a.kind === 'confirm' ? 'تأكيد تجريبي' : 'استبعاد تجريبي'}
             </button>
           )
         })}
@@ -129,10 +146,12 @@ function AlertCard({
 
 export function AlertFeed({
   alerts,
+  statuses,
   resolvedCount,
   onAction,
 }: {
   alerts: Alert[]
+  statuses: Record<string, AlertStatus>
   resolvedCount: number
   onAction: (id: string, kind: 'confirm' | 'dismiss' | 'stream') => void
 }) {
@@ -153,13 +172,13 @@ export function AlertFeed({
           </span>
         </h2>
         <span className="flex size-7 items-center justify-center rounded-full bg-police text-xs font-bold text-destructive-foreground shadow-[0_0_14px_-2px_var(--police)]">
-          {alerts.length}
+          <AnimatedNumber value={alerts.filter((alert) => (statuses[alert.id] ?? 'ongoing') === 'ongoing').length} />
         </span>
       </div>
 
       <ul className="flex max-h-[34rem] min-h-0 flex-col gap-3 overflow-y-auto p-3">
-        {alerts.map((a) => (
-          <AlertCard key={a.id} alert={a} onAction={onAction} />
+        {alerts.map((a, index) => (
+          <AlertCard key={a.id} alert={a} status={statuses[a.id] ?? 'ongoing'} animationIndex={index} onAction={onAction} />
         ))}
         {alerts.length === 0 && (
           <li className="flex flex-col items-center gap-2 py-12 text-center text-sm text-muted-foreground">
@@ -170,10 +189,10 @@ export function AlertFeed({
       </ul>
 
       <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
-        <span>تم التعامل مع {resolvedCount} تنبيه خلال هذه الجلسة</span>
+        <span>تم تغيير حالة {resolvedCount} تنبيه محليًا خلال هذه الجلسة</span>
         <span className="flex items-center gap-1.5 text-suspicious">
           <span className="size-1.5 rounded-full bg-suspicious" />
-          بيانات تجريبية
+          بيانات وإجراءات تجريبية؛ لا يوجد إرسال فعلي
         </span>
       </div>
     </aside>

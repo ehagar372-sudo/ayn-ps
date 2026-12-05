@@ -101,17 +101,21 @@ export function FilterBar({
     })
   if (filters.query.trim())
     chips.push({ key: 'query', label: `بحث: ${filters.query.trim()}`, clear: () => set('query', '') })
-  if (filters.status !== 'all') chips.push({ key: 'status', label: `الحالة: ${filters.status === 'ongoing' ? 'قيد المتابعة' : 'تم التعامل'}`, clear: () => set('status', 'all') })
+  if (filters.status !== 'all') {
+    const statusLabel = filters.status === 'ongoing' ? 'قيد المتابعة' : filters.status === 'handled' ? 'تم التعامل' : 'مستبعد'
+    chips.push({ key: 'status', label: `الحالة: ${statusLabel}`, clear: () => set('status', 'all') })
+  }
   if (filters.dateFrom) chips.push({ key: 'dateFrom', label: `من: ${filters.dateFrom}`, clear: () => set('dateFrom', '') })
   if (filters.dateTo) chips.push({ key: 'dateTo', label: `إلى: ${filters.dateTo}`, clear: () => set('dateTo', '') })
 
-  const clearAll = () => onChange({ ...filters, type: 'all', agency: 'all', severity: 'all', query: '', status: 'all', dateFrom: '', dateTo: '' })
+  const clearAll = () => onChange({ type: 'all', agency: 'all', severity: 'all', aiFilter: true, query: '', status: 'all', dateFrom: '', dateTo: '' })
 
   return (
     <section aria-label="أدوات التصفية" className="glass flex flex-col gap-3 rounded-2xl p-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold">التصفية</span>
+          <span className="text-sm font-semibold">تصفية بيانات العرض</span>
+          <span className="text-xs text-muted-foreground">البيانات توضيحية؛ يطابق نطاق التاريخ يوم العرض فقط.</span>
           <PillSelect icon={Siren} label="نوع الحادث" value={filters.type} onChange={(v) => set('type', v)}>
             <option value="all" className="bg-card">الكل</option>
             <option value="fight" className="bg-card">مشاجرة / خناقة</option>
@@ -139,6 +143,7 @@ export function FilterBar({
               <option value="all" className="bg-card">الكل</option>
               <option value="ongoing" className="bg-card">قيد المتابعة</option>
               <option value="handled" className="bg-card">تم التعامل</option>
+              <option value="filtered" className="bg-card">مستبعد</option>
             </select>
           </label>
           <label className="flex h-10 items-center gap-2 rounded-xl border border-border bg-secondary/60 px-3 text-xs text-muted-foreground">
@@ -193,6 +198,10 @@ export function FilterBar({
           </label>
         </div>
       </div>
+
+      {filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo && (
+        <p role="alert" className="text-xs font-medium text-medical">تاريخ البداية يجب أن يسبق تاريخ النهاية.</p>
+      )}
 
       {chips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">

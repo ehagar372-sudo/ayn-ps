@@ -12,13 +12,13 @@ const POINTS = ['لا حاجة لإنشاء حساب', 'رقم مرجعي لكل
 
 export default function ReportPage() {
   return (
-    <main className="min-h-screen">
+    <main className="page-enter min-h-screen">
       <header className="border-b border-border bg-card/60 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
           <Link href="/" aria-label="الصفحة الرئيسية">
-            <AinLogo className="text-cyan" />
+            <AinLogo compact className="text-cyan" />
           </Link>
-          <Link href="/sign-in" className="rounded-xl border border-cyan/40 bg-cyan/10 px-4 py-2 text-sm font-semibold text-cyan transition-colors hover:bg-cyan/20">
+          <Link href="/sign-in" className="whitespace-nowrap rounded-xl border border-cyan/40 bg-cyan/10 px-3 py-2 text-xs font-semibold text-cyan transition-colors hover:bg-cyan/20 sm:px-4 sm:text-sm">
             دخول المشرفين
           </Link>
         </div>

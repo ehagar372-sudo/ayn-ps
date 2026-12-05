@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   Activity,
   Bell,
+  BrainCircuit,
   Camera,
   ClipboardList,
   Cpu,
@@ -16,13 +17,16 @@ import {
   Map as MapIcon,
   Megaphone,
   Presentation,
+  ScanEye,
   Settings,
+  ShieldCheck,
   Siren,
   Users,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { AinLogo } from '@/components/brand/ain-logo'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 import type { View } from './header'
 
 type NavItem = {
@@ -48,6 +52,10 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'alerts', label: 'التنبيهات', icon: Bell, target: 'sec-alerts' },
   { key: 'events', label: 'آخر الأحداث', icon: Siren, target: 'sec-events' },
   { key: 'analytics', label: 'التحليلات', icon: Activity, target: 'sec-analytics' },
+  { key: 'ai-insights', label: 'الرادار ومخاطر الحوادث', icon: ScanEye, target: 'sec-ai-insights' },
+  { key: 'ai-assistant', label: 'مساعد الحوادث', icon: BrainCircuit, target: 'sec-ai-assistant' },
+  { key: 'false-alarms', label: 'مراجعة الإنذارات', icon: ShieldCheck, target: 'sec-false-alarms' },
+  { key: 'traffic-intelligence', label: 'ذكاء المرور', icon: Activity, target: 'sec-traffic-intelligence' },
   { key: 'logs', label: 'سجل الحوادث', icon: ClipboardList, target: 'sec-logs' },
   { key: 'pitch', label: 'عن المشروع والتقنية', icon: Presentation, view: 'pitch' },
   { key: 'home', label: 'الصفحة الرئيسية', icon: House, href: '/' },
@@ -97,6 +105,7 @@ function OverviewDonut({ percent }: { percent: number }) {
 
 export function Sidebar({
   view,
+  activeKey,
   onViewChange,
   onNavigate,
   onSignOut,
@@ -110,6 +119,7 @@ export function Sidebar({
   userName,
 }: {
   view: View
+  activeKey: string
   onViewChange: (v: View) => void
   onNavigate: (sectionId: string) => void
   onSignOut: () => void
@@ -122,8 +132,47 @@ export function Sidebar({
   isAdmin?: boolean
   userName?: string
 }) {
-  const [activeKey, setActiveKey] = useState('dashboard')
+  const panelRef = useRef<HTMLElement>(null)
+  const [isMobile, setIsMobile] = useState(false)
   const percent = cameraTotal ? Math.round((cameraNormal / cameraTotal) * 100) : 0
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1023px)')
+    const update = () => setIsMobile(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+
+  useEffect(() => {
+    if (!open || !isMobile) return
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const focusable = () => panelRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')
+    focusable()?.[0]?.focus()
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const items = focusable()
+      if (!items?.length) return event.preventDefault()
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (previousFocus?.isConnected) previousFocus.focus()
+    }
+  }, [isMobile, onClose, open])
 
   const isActive = (item: NavItem) => {
     if (item.key === 'pitch') return view === 'pitch'
@@ -134,23 +183,20 @@ export function Sidebar({
     if (item.disabled) return
     if (item.view === 'pitch') {
       onViewChange('pitch')
-      setActiveKey('pitch')
     } else if (item.key === 'dashboard') {
       onViewChange('dashboard')
-      setActiveKey('dashboard')
       onNavigate('top')
     } else if (item.target) {
-      setActiveKey(item.key)
       onNavigate(item.target)
     }
     onClose()
   }
 
   const rows = [
-    { label: 'الكاميرات في العرض', value: String(cameraTotal), tone: 'text-foreground' },
-    { label: 'كاميرات عليها تنبيه', value: String(cameraTotal - cameraNormal), tone: 'text-police' },
-    { label: 'تنبيهات نشطة', value: String(activeAlerts), tone: 'text-medical' },
-    { label: 'تم التعامل (الجلسة)', value: String(resolvedCount), tone: 'text-resolved' },
+    { label: 'الكاميرات في العرض', value: cameraTotal, tone: 'text-foreground' },
+    { label: 'كاميرات عليها تنبيه', value: cameraTotal - cameraNormal, tone: 'text-police' },
+    { label: 'تنبيهات نشطة', value: activeAlerts, tone: 'text-medical' },
+    { label: 'تم التعامل (محليًا)', value: resolvedCount, tone: 'text-resolved' },
   ]
 
   return (
@@ -163,7 +209,12 @@ export function Sidebar({
         />
       )}
       <aside
+        id="operations-sidebar"
+        ref={panelRef}
+        role={isMobile && open ? 'dialog' : undefined}
+        aria-modal={isMobile && open ? true : undefined}
         aria-label="القائمة الرئيسية"
+        inert={isMobile && !open}
         className={`glass fixed inset-y-3 start-3 z-50 flex w-64 shrink-0 flex-col gap-4 overflow-y-auto rounded-2xl p-3 transition-transform duration-300 lg:sticky lg:bottom-auto lg:start-auto lg:top-3 lg:z-20 lg:h-[calc(100vh-1.5rem)] lg:translate-x-0 ${
           open ? 'translate-x-0' : 'translate-x-[120%]'
         }`}
@@ -248,7 +299,7 @@ export function Sidebar({
             {rows.map((row) => (
               <li key={row.label} className="flex items-center justify-between text-[11px]">
                 <span className="text-muted-foreground">{row.label}</span>
-                <span className={`font-semibold tabular-nums ${row.tone}`}>{row.value}</span>
+                <AnimatedNumber value={row.value} className={`font-semibold tabular-nums ${row.tone}`} />
               </li>
             ))}
           </ul>

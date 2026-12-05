@@ -9,6 +9,7 @@ import {
   type LogEntry,
   type LogStatus,
 } from '@/lib/surveillance-data'
+import type { Filters } from './filter-bar'
 
 const STATUS_STYLE: Record<LogStatus, string> = {
   handled: 'border-resolved/50 bg-resolved/10 text-resolved',
@@ -29,7 +30,7 @@ type MenuState = { id: string; top: number; left: number } | null
 
 const MENU_WIDTH = 192
 
-export function IncidentLogs({ aiFilterEnabled }: { aiFilterEnabled: boolean }) {
+export function IncidentLogs({ aiFilterEnabled, filters }: { aiFilterEnabled: boolean; filters: Filters }) {
   const [tab, setTab] = useState<Tab>('all')
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -57,23 +58,35 @@ export function IncidentLogs({ aiFilterEnabled }: { aiFilterEnabled: boolean }) 
   }, [menu])
 
   const filteredCount = LOGS.filter((l) => l.status === 'filtered').length
-  const q = query.trim()
+  const q = query.trim().toLocaleLowerCase()
+  const globalQuery = filters.query.trim().toLocaleLowerCase()
+  const currentDate = new Date()
+  currentDate.setMinutes(currentDate.getMinutes() - currentDate.getTimezoneOffset())
+  const today = currentDate.toISOString().slice(0, 10)
+  const dateRangeMatchesToday = (!filters.dateFrom || filters.dateFrom <= today) && (!filters.dateTo || filters.dateTo >= today)
 
   const rows = useMemo(() => {
     const list = LOGS.map((l) => ({ ...l, status: overrides[l.id] ?? l.status }))
-      // With the AI filter off, auto-discarded alerts were never separated, so the
-      // full log shows them inline; with it on, they live in their own tab.
       .filter((l) => {
-        if (tab === 'filtered') return l.status === 'filtered'
-        return aiFilterEnabled ? l.status !== 'filtered' : true
+        if (tab === 'filtered' ? l.status !== 'filtered' : aiFilterEnabled && statusFilter !== 'filtered' && filters.status !== 'filtered' && l.status === 'filtered') return false
+        if (statusFilter !== 'all' && l.status !== statusFilter) return false
+        if (filters.status !== 'all' && l.status !== filters.status) return false
+        if (filters.type !== 'all' && l.type !== filters.type) return false
+        if (filters.severity !== 'all') {
+          const severity = l.type === 'fight' || l.type === 'traffic' ? 'high' : l.type === 'fall' ? 'medium' : 'low'
+          if (severity !== filters.severity) return false
+        }
+        if (filters.agency === 'interior' && !/الداخلية|المرور/.test(l.agency)) return false
+        if (filters.agency === 'ambulance' && !/الإسعاف/.test(l.agency)) return false
+        if (!dateRangeMatchesToday) return false
+        const searchable = `${l.id} ${INCIDENT_TYPE_LABEL[l.type]} ${l.location} ${l.agency}`.toLocaleLowerCase()
+        if (q && !searchable.includes(q)) return false
+        if (globalQuery && !searchable.includes(globalQuery)) return false
+        return true
       })
-      .filter((l) => (statusFilter === 'all' ? true : l.status === statusFilter))
       .filter((l) => (pinnedOnly ? pinned.includes(l.id) : true))
-      .filter((l) =>
-        q ? `${l.id} ${INCIDENT_TYPE_LABEL[l.type]} ${l.location} ${l.agency}`.includes(q) : true,
-      )
     return [...list].sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)))
-  }, [tab, aiFilterEnabled, statusFilter, pinnedOnly, pinned, overrides, q])
+  }, [tab, aiFilterEnabled, statusFilter, pinnedOnly, pinned, overrides, q, globalQuery, filters, dateRangeMatchesToday])
 
   const togglePin = (id: string) =>
     setPinned((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -302,7 +315,7 @@ export function IncidentLogs({ aiFilterEnabled }: { aiFilterEnabled: boolean }) 
                       {row.aiFiltered && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-cyan/40 bg-cyan/10 px-2 py-1 text-[11px] font-semibold text-cyan">
                           <Sparkles className="size-3" aria-hidden />
-                          <span dir="ltr">AI False Alarm Filter</span>
+                          <span>وسم توضيحي</span>
                         </span>
                       )}
                     </div>

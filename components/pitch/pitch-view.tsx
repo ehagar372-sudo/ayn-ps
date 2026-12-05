@@ -25,9 +25,9 @@ const PROBLEMS = [
 ]
 
 const SOLUTIONS = [
-  { icon: ScanEye, text: 'تحليل رؤية حاسوبية فوري لكل بث مباشر على مدار الساعة دون تدخل بشري.' },
-  { icon: Zap, text: 'توجيه بلاغات آلي بزمن استجابة شبه صفري إلى الجهة المختصة بحسب نوع الحدث.' },
-  { icon: ShieldCheck, text: 'محرك فلترة ذكي يستبعد البلاغات الكاذبة قبل أن تُستهلك موارد الطوارئ.' },
+  { icon: ScanEye, text: 'هدف مستقبلي: تحليل بث الكاميرات بعد ربط مصدر حي ونموذج كشف معتمد.' },
+  { icon: Zap, text: 'التوجيه الآلي المقترح يحتاج تكاملًا فعليًا مع جهات الاستجابة ولم يُفعّل بعد.' },
+  { icon: ShieldCheck, text: 'فلترة البلاغات فكرة ضمن نطاق المشروع؛ لا يوجد نموذج استنتاج متصل في النسخة الحالية.' },
 ]
 
 const STEPS = [
@@ -35,62 +35,62 @@ const STEPS = [
     icon: Video,
     title: 'استقبال البث المباشر',
     en: 'CCTV Ingestion',
-    detail: 'ربط 2,450 كاميرا عبر بروتوكول RTSP مع معالجة موزعة على الحافة (Edge) لتقليل زمن الوصول.',
+    detail: 'مسار مقترح لربط مصادر بث؛ لا يوجد مصدر كاميرا حي موصول في النسخة الحالية.'
   },
   {
     icon: BrainCircuit,
     title: 'رصد الذكاء الاصطناعي',
     en: 'AI Detection',
-    detail: 'نماذج رؤية حاسوبية مدرّبة على المشاجرات، السقوط، حوادث السير والحركة المشبوهة بدقة 98.4%.',
+    detail: 'تصنيفات الأحداث في العرض أمثلة ثابتة؛ لم يُدمج نموذج رؤية حاسوبية أو تُقَس دقته بعد.'
   },
   {
     icon: Filter,
     title: 'فلترة البلاغات الكاذبة',
     en: 'False Alarm Engine',
-    detail: 'طبقة تحقق ثانية تدرس السياق الزمني والمكاني لاستبعاد 27% من التنبيهات غير الحقيقية.',
+    detail: 'طبقة تحقق مقترحة؛ لا توجد قياسات فعلية لنسبة تقليل التنبيهات في هذه النسخة.'
   },
   {
     icon: Send,
     title: 'توجيه البلاغ فورياً',
     en: 'Automated Dispatch',
-    detail: 'إرسال تلقائي لغرفة عمليات الداخلية أو هيئة الإسعاف مع الإحداثيات ولقطة الحدث ونسبة التأكد.',
+    detail: 'التوجيه إلى الجهات والإرسال الخارجي غير مفعّلين؛ أزرار العرض لا ترسل بلاغات فعلية.'
   },
   {
     icon: ClipboardList,
     title: 'سجل غرفة التحكم',
     en: 'Command Log',
-    detail: 'أرشفة كاملة لكل حدث وقرار وزمن استجابة لأغراض التدقيق والتحليل التاريخي.',
+    detail: 'بلاغات المواطنين تُحفظ في قاعدة البيانات؛ أما أحداث العرض وقراراته فلا تُؤرشف كتشغيل فعلي.'
   },
 ]
 
 const FEATURES = [
   {
     icon: Radio,
-    title: 'معالجة البث المباشر في الزمن الحقيقي',
-    detail: 'تحليل متوازٍ لآلاف التدفقات مع زمن استنتاج أقل من 120 مللي ثانية لكل إطار.',
-    metric: '< 120ms',
-    metricLabel: 'زمن الاستنتاج',
+    title: 'ربط مصادر البث',
+    detail: 'ميزة مستهدفة؛ لا يوجد بث كاميرات حي متصل في النسخة الحالية.',
+    metric: 'غير متصل',
+    metricLabel: 'حالة البث',
   },
   {
     icon: Send,
-    title: 'توجيه ذكي آلي بحسب نوع الحدث',
-    detail: 'خرائط قرار تربط كل تصنيف بالجهة المختصة: الداخلية، المرور، أو الإسعاف وأقرب مستشفى.',
-    metric: '0 ثانية',
-    metricLabel: 'تأخير بشري',
+    title: 'توجيه البلاغات',
+    detail: 'التوجيه إلى جهات الاستجابة تصور مستقبلي، والأزرار الحالية لا ترسل بلاغات خارجية.',
+    metric: 'غير مفعّل',
+    metricLabel: 'الإرسال الخارجي',
   },
   {
     icon: ShieldCheck,
-    title: 'نظام تقليل البلاغات الكاذبة',
-    detail: 'تحقق متعدد المراحل يمنع إهدار موارد الطوارئ ويرفع ثقة الجهات المستفيدة في التنبيهات.',
-    metric: '-27%',
-    metricLabel: 'بلاغات كاذبة',
+    title: 'فلترة التنبيهات',
+    detail: 'لا يوجد نموذج كشف متصل أو قياس منشور لمعدل الإنذارات الكاذبة.',
+    metric: 'لا قياسات',
+    metricLabel: 'نتائج الكشف',
   },
   {
     icon: LayoutDashboard,
-    title: 'لوحة تحكم تحليلية مع تدقيق تاريخي',
-    detail: 'مؤشرات أداء حية، سجل حوادث قابل للتصدير، وتتبع كامل لدورة حياة كل بلاغ.',
-    metric: '100%',
-    metricLabel: 'قابلية التدقيق',
+    title: 'لوحة وتقارير العمليات',
+    detail: 'تقارير البلاغات المحفوظة متاحة من قاعدة البيانات؛ أقسام الرصد الرئيسية ما زالت بيانات عرض.',
+    metric: 'جزئي',
+    metricLabel: 'حالة التنفيذ',
   },
 ]
 
@@ -121,14 +121,13 @@ export function PitchView({ onOpenDashboard }: { onOpenDashboard: () => void }) 
           <div className="flex max-w-2xl flex-col gap-5">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-cyan/40 bg-cyan/10 px-3 py-1 text-xs font-semibold text-cyan">
               <span className="size-1.5 rounded-full bg-cyan animate-pulse-dot" />
-              عرض تقديمي للمستثمرين والجهات الحكومية
+              تصور تقني — النسخة الحالية للعرض فقط
             </span>
             <h2 className="text-3xl font-bold leading-tight text-balance md:text-5xl">
-              مشروع عين: عينٌ لا تنام على كل شارع في المدينة
+              مشروع عين: تصور لغرفة عمليات مرورية أكثر ترابطًا
             </h2>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground text-pretty md:text-lg">
-              منظومة ذكاء اصطناعي تحوّل كاميرات المراقبة الحالية من أرشيف صامت إلى مُبلّغ فوري، يرصد الحدث ويوجّه البلاغ إلى
-              الجهة المختصة في اللحظة نفسها — قبل أن يرفع أي مواطن هاتفه.
+              تصور لمنصة تربط الرصد المروري وغرفة العمليات. النسخة الحالية واجهة توضيحية؛ لا تتصل ببث كاميرات حي ولا تشغّل نموذج كشف أو إرسال تلقائي.
             </p>
             <div className="flex flex-wrap gap-3">
               <button
@@ -136,7 +135,7 @@ export function PitchView({ onOpenDashboard }: { onOpenDashboard: () => void }) 
                 onClick={onOpenDashboard}
                 className="flex items-center gap-2 rounded-xl bg-cyan px-5 py-3 text-sm font-bold text-primary-foreground transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_28px_-4px_var(--cyan)]"
               >
-                جرّب لوحة التحكم المباشرة
+                استكشف لوحة العرض
                 <ChevronLeft className="size-4" aria-hidden />
               </button>
               <a
@@ -150,12 +149,12 @@ export function PitchView({ onOpenDashboard }: { onOpenDashboard: () => void }) 
 
           <dl className="grid w-full grid-cols-3 gap-3 lg:w-auto lg:min-w-[22rem]">
             {[
-              { v: '2,450', l: 'كاميرا متصلة' },
-              { v: '98.4%', l: 'دقة التنبؤ' },
-              { v: '2:41', l: 'متوسط زمن الاستجابة' },
+              { v: 'مقترح', l: 'مصادر البث' },
+              { v: 'غير مقاسة', l: 'دقة الكشف' },
+              { v: 'غير متاح', l: 'زمن الاستجابة' },
             ].map((s) => (
               <div key={s.l} className="flex flex-col gap-1 rounded-xl border border-border bg-background/60 p-4 text-center">
-                <dd className="text-2xl font-bold tabular-nums text-cyan" dir="ltr">
+                <dd className="text-lg font-bold text-cyan text-balance" dir="auto">
                   {s.v}
                 </dd>
                 <dt className="text-[11px] text-muted-foreground">{s.l}</dt>
@@ -198,7 +197,7 @@ export function PitchView({ onOpenDashboard }: { onOpenDashboard: () => void }) 
         </div>
       </Section>
 
-      <Section id="how-it-works" eyebrow="02 — HOW IT WORKS" title="من الإطار الأول إلى البلاغ: خمس خطوات آلية">
+        <Section id="how-it-works" eyebrow="02 — PROPOSED FLOW" title="مسار العمل المقترح بعد اكتمال التكاملات">
         <div className="glass rounded-2xl p-6">
           <ol className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-0">
             {STEPS.map((step, i) => {
@@ -242,10 +241,10 @@ export function PitchView({ onOpenDashboard }: { onOpenDashboard: () => void }) 
         </div>
       </Section>
 
-      <Section id="features" eyebrow="03 — KEY FEATURES" title="المزايا الجوهرية للمنظومة">
+        <Section id="features" eyebrow="03 — CURRENT STATUS" title="الأهداف وحالة التنفيذ الحالية">
         <div className="grid gap-4 sm:grid-cols-2">
-          {FEATURES.map(({ icon: Icon, title, detail, metric, metricLabel }) => (
-            <article key={title} className="glass flex flex-col gap-4 rounded-2xl p-6 lift hover:border-cyan/50">
+        {FEATURES.map(({ icon: Icon, title, detail, metric, metricLabel }, index) => (
+          <article key={title} style={{ animationDelay: `${index * 55}ms` }} className="animate-card-enter glass flex flex-col gap-4 rounded-2xl p-6 lift hover:border-cyan/50">
               <div className="flex items-start justify-between gap-4">
                 <span className="flex size-11 items-center justify-center rounded-xl border border-cyan/30 bg-cyan/10 text-cyan">
                   <Icon className="size-5" aria-hidden />
@@ -265,9 +264,9 @@ export function PitchView({ onOpenDashboard }: { onOpenDashboard: () => void }) 
       </Section>
 
       <section className="glass flex flex-col items-center gap-4 rounded-2xl border-cyan/30 p-8 text-center glow-cyan">
-        <h2 className="text-2xl font-bold text-balance">جاهز للنشر على البنية التحتية الحالية دون استبدال كاميرا واحدة</h2>
+        <h2 className="text-2xl font-bold text-balance">تصور قابل للتكامل بعد استكمال الربط والاختبارات</h2>
         <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
-          يعمل مشروع عين كطبقة ذكاء فوق شبكات المراقبة القائمة، ويتكامل عبر واجهات برمجية موحدة مع غرف عمليات الداخلية وهيئة الإسعاف.
+          يعتمد التشغيل الفعلي على ربط مصادر الفيديو، اعتماد نموذج الكشف، واختبار واجهات الجهات المستقبلة. لا تتوفر هذه التكاملات في الإصدار الحالي.
         </p>
         <button
           type="button"

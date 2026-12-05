@@ -12,7 +12,7 @@ const cairo = Cairo({
 
 const geistMono = Geist_Mono({
   subsets: ['latin'],
-  variable: '--font-mono',
+  variable: '--font-geist-mono',
 })
 
 const siteUrl =
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'dark light',
-  themeColor: '#0a0e17',
+  themeColor: '#050a16',
 }
 
 export default function RootLayout({
@@ -45,7 +45,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="ar" dir="rtl" className={`dark bg-background ${cairo.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" data-scroll-behavior="smooth" className={`dark bg-background ${cairo.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body className="antialiased">
         {children}
         <AppPreferences />

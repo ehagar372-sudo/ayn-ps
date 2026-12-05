@@ -1,6 +1,7 @@
 'use client'
 
 import { Info } from 'lucide-react'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 import { CAMERAS, SEVERITY_CLASS } from '@/lib/surveillance-data'
 
 // Positions are purely decorative (percent of the schematic canvas).
@@ -42,7 +43,7 @@ export function MapOverview({
         </h2>
         <span className="flex items-center gap-1.5 rounded-lg border border-suspicious/40 bg-suspicious/10 px-2.5 py-1 text-[11px] font-semibold text-suspicious">
           <Info className="size-3.5" aria-hidden />
-          خريطة توضيحية وليست خريطة حية
+          مخطط حراري توضيحي، ليس موقعًا جغرافيًا أو بثًا حيًا
         </span>
       </div>
 
@@ -92,6 +93,7 @@ export function MapOverview({
               className="group absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-2 outline-none"
               style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
             >
+              {isAlert && <span aria-hidden className="absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-police/20 blur-md animate-ping" />}
               <span
                 className={`relative block size-3 rounded-full bg-current ${tone} ${isAlert ? 'animate-pulse-dot' : ''} ${
                   selected ? 'ring-4 ring-cyan/40' : ''
@@ -110,7 +112,7 @@ export function MapOverview({
           <div key={s.label} className="flex flex-col gap-1 px-4 py-3">
             <dt className="text-[11px] text-muted-foreground">{s.label}</dt>
             <dd className={`text-2xl font-bold tabular-nums ${s.tone}`} dir="ltr">
-              {s.value}
+              <AnimatedNumber value={s.value} />
             </dd>
           </div>
         ))}

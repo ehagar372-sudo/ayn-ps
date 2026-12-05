@@ -133,7 +133,7 @@ export const INITIAL_ALERTS: Alert[] = [
     cameraId: 'cam-01',
     time: '10:42 م',
     confidence: 96,
-    agencyLabel: 'تم التوجيه تلقائياً إلى: وزارة الداخلية (غرفة العمليات المركزية)',
+    agencyLabel: 'مسار توجيه توضيحي إلى وزارة الداخلية؛ لا يوجد إرسال فعلي.',
     gps: { lat: '30.0444° N', lng: '31.2357° E', district: 'قسم قصر النيل' },
     actions: [
       { label: 'تأكيد واستدعاء الدوريات', kind: 'confirm' },
@@ -152,7 +152,7 @@ export const INITIAL_ALERTS: Alert[] = [
     cameraId: 'cam-08',
     time: '10:40 م',
     confidence: 92,
-    agencyLabel: 'تم التوجيه تلقائياً إلى: هيئة الإسعاف المصرية / أسرع مستشفى مجاورة',
+    agencyLabel: 'مسار توجيه توضيحي إلى هيئة الإسعاف؛ لا يوجد إرسال فعلي.',
     gps: { lat: '30.0626° N', lng: '31.2469° E', district: 'قسم الأزبكية' },
     actions: [
       { label: 'تأكيد البلاغ للإسعاف', kind: 'confirm' },
@@ -170,7 +170,7 @@ export const INITIAL_ALERTS: Alert[] = [
     cameraId: 'cam-14',
     time: '10:37 م',
     confidence: 89,
-    agencyLabel: 'تم التوجيه تلقائياً إلى: الإدارة العامة للمرور / النجدة',
+    agencyLabel: 'مسار توجيه توضيحي إلى المرور؛ لا يوجد إرسال فعلي.',
     gps: { lat: '30.1018° N', lng: '31.3760° E', district: 'قسم النزهة' },
     actions: [
       { label: 'تأكيد واستدعاء الدوريات', kind: 'confirm' },
@@ -210,7 +210,7 @@ export const INCOMING_ALERTS: Alert[] = [
     cameraId: 'cam-18',
     time: '10:44 م',
     confidence: 88,
-    agencyLabel: 'تم التوجيه تلقائياً إلى: هيئة الإسعاف المصرية',
+    agencyLabel: 'مسار توجيه توضيحي إلى هيئة الإسعاف؛ لا يوجد إرسال فعلي.',
     gps: { lat: '30.0364° N', lng: '31.2318° E', district: 'قسم السيدة زينب' },
     actions: [
       { label: 'تأكيد البلاغ للإسعاف', kind: 'confirm' },
@@ -242,7 +242,7 @@ export type LogStatus = 'handled' | 'ongoing' | 'filtered'
 export const LOG_STATUS_LABEL: Record<LogStatus, string> = {
   handled: 'تم التعامل',
   ongoing: 'جاري المتابعة',
-  filtered: 'مستبعد تلقائياً بواسطة AI',
+  filtered: 'مستبعد في بيانات العرض',
 }
 
 export type LogEntry = {

@@ -8,9 +8,6 @@ export function HeroBackground() {
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       <div className="absolute inset-0 bg-[linear-gradient(var(--border)_1px,transparent_1px),linear-gradient(90deg,var(--border)_1px,transparent_1px)] bg-[size:48px_48px] opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_72%)]" />
 
-      <div className="absolute -top-44 left-1/2 size-[42rem] rounded-full bg-blue/20 blur-3xl animate-drift" />
-      <div className="absolute -bottom-52 -right-32 size-[32rem] rounded-full bg-violet/15 blur-3xl animate-drift-reverse" />
-
       <svg
         viewBox="0 0 1200 600"
         preserveAspectRatio="xMidYMid slice"
