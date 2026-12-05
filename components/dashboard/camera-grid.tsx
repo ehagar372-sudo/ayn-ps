@@ -30,7 +30,7 @@ function CameraTile({
         isAlert ? `${sev.border} ${sev.ring}` : 'border-border hover:border-cyan/50 hover:glow-cyan'
       } ${focused ? 'ring-2 ring-cyan' : ''} ${large ? 'sm:col-span-2 sm:row-span-3' : ''}`}
     >
-      <div className="absolute inset-0 animate-feed-noise">
+      <div className="absolute inset-0">
         <Image
           src={cam.image}
           alt={`لقطة ثابتة من كاميرا ${cam.location}`}
@@ -64,8 +64,8 @@ function CameraTile({
         className="absolute start-2 top-2 flex items-center gap-1.5 rounded-md bg-background/70 px-2 py-1 text-[10px] font-bold tracking-widest backdrop-blur"
         dir="ltr"
       >
-        <span className="size-2 rounded-full bg-suspicious" />
-        STILL / OFFLINE
+        <span className={`size-2 rounded-full ${isAlert ? 'bg-police animate-pulse-dot' : 'bg-muted-foreground'}`} />
+        {isAlert ? 'ALERT / SAMPLE' : 'STILL / OFFLINE'}
       </div>
 
       <div

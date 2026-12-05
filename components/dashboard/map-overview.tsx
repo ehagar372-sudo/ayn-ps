@@ -43,7 +43,7 @@ export function MapOverview({
         </h2>
         <span className="flex items-center gap-1.5 rounded-lg border border-suspicious/40 bg-suspicious/10 px-2.5 py-1 text-[11px] font-semibold text-suspicious">
           <Info className="size-3.5" aria-hidden />
-          خريطة توضيحية وليست خريطة حية
+          مخطط حراري توضيحي، ليس موقعًا جغرافيًا أو بثًا حيًا
         </span>
       </div>
 
@@ -93,6 +93,7 @@ export function MapOverview({
               className="group absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-2 outline-none"
               style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
             >
+              {isAlert && <span aria-hidden className="absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-police/20 blur-md animate-ping" />}
               <span
                 className={`relative block size-3 rounded-full bg-current ${tone} ${isAlert ? 'animate-pulse-dot' : ''} ${
                   selected ? 'ring-4 ring-cyan/40' : ''

@@ -12,6 +12,11 @@ import { AnalyticsPanel } from './analytics-panel'
 import { AlertFeed } from './alert-feed'
 import { RecentEvents } from './recent-events'
 import { IncidentLogs } from './incident-logs'
+import { RadarScan } from './radar-scan'
+import { RiskScore } from './risk-score'
+import { IncidentAssistant } from './incident-assistant'
+import { FalseAlarmReview } from './false-alarm-review'
+import { TrafficIntelligence } from './traffic-intelligence'
 import { PitchView } from '@/components/pitch/pitch-view'
 import { CAMERAS, INCOMING_ALERTS, INITIAL_ALERTS, type Alert } from '@/lib/surveillance-data'
 
@@ -145,6 +150,7 @@ export function Dashboard({ isAdmin = false, userName }: { isAdmin?: boolean; us
     return true
   })
   const activeAlertCount = visibleAlerts.filter((alert) => (alertStatuses[alert.id] ?? 'ongoing') === 'ongoing').length
+  const leadAlert = visibleAlerts.find((alert) => (alertStatuses[alert.id] ?? 'ongoing') === 'ongoing') ?? visibleAlerts[0] ?? alerts[0] ?? null
 
   const cameraNormal = CAMERAS.filter((c) => c.status === 'normal').length
 
@@ -179,7 +185,7 @@ export function Dashboard({ isAdmin = false, userName }: { isAdmin?: boolean; us
         />
 
         {view === 'pitch' ? (
-          <PitchView           onOpenDashboard={() => changeView('dashboard')} />
+          <PitchView onOpenDashboard={() => changeView('dashboard')} />
         ) : (
           <div key="dashboard" className="flex flex-col gap-4 animate-fade-up">
             <FilterBar filters={filters} onChange={setFilters} />
@@ -208,6 +214,16 @@ export function Dashboard({ isAdmin = false, userName }: { isAdmin?: boolean; us
             </div>
 
             <IncidentLogs aiFilterEnabled={filters.aiFilter} filters={filters} />
+
+            <div className="grid gap-4 xl:grid-cols-2">
+              <RadarScan activeAlerts={activeAlertCount} focusedId={focusedCam} onFocus={setFocusedCam} />
+              <RiskScore alert={leadAlert} />
+            </div>
+            <IncidentAssistant alerts={visibleAlerts} />
+            <div className="grid gap-4 xl:grid-cols-2">
+              <FalseAlarmReview alerts={alerts} statuses={alertStatuses} onDismiss={(id) => handleAction(id, 'dismiss')} />
+              <TrafficIntelligence />
+            </div>
           </div>
         )}
       </main>
