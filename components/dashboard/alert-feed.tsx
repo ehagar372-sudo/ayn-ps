@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import {
   AlertTriangle,
   BellRing,
@@ -37,23 +38,44 @@ const STATUS_LABEL: Record<AlertStatus, string> = {
   filtered: 'مستبعد (تجريبي)',
 }
 
+const SEVERITY_ORDER: Alert['severity'][] = ['police', 'medical', 'suspicious', 'resolved']
+const SEVERITY_GROUP: Record<Alert['severity'], string> = {
+  police: 'عاجل',
+  medical: 'طبي',
+  suspicious: 'للمراجعة',
+  resolved: 'مكتمل',
+}
+
+function timeOfDay(value: string) {
+  const match = value.match(/(\d{1,2}):(\d{2})\s*([مص])/)
+  if (!match) return 0
+  const hour = (Number(match[1]) % 12) + (match[3] === 'م' ? 12 : 0)
+  return hour * 60 + Number(match[2])
+}
+
 function AlertCard({
   alert,
   status,
   animationIndex,
+  isRead,
   onAction,
+  onViewDetail,
+  onMarkRead,
 }: {
   alert: Alert
   status: AlertStatus
   animationIndex: number
+  isRead: boolean
   onAction: (id: string, kind: 'confirm' | 'dismiss' | 'stream') => void
+  onViewDetail: (alert: Alert) => void
+  onMarkRead: (id: string) => void
 }) {
   const sev = SEVERITY_CLASS[alert.severity]
   const Icon = alert.severity === 'police' ? Siren : AlertTriangle
   return (
     <li
       style={{ animationDelay: `${animationIndex * 45}ms` }}
-      className={`relative flex flex-col gap-3 overflow-hidden rounded-xl border border-border bg-secondary/30 p-3 transition-colors animate-slide-in-feed hover:border-cyan/30 ${
+      className={`relative flex flex-col gap-3 overflow-hidden rounded-xl border border-border bg-secondary/30 p-3 transition-colors animate-slide-in-feed hover:border-cyan/30 ${!isRead ? 'ring-1 ring-cyan/20' : ''} ${
         alert.severity === 'police'
           ? 'border-s-4 border-s-police'
           : alert.severity === 'medical'
@@ -69,7 +91,12 @@ function AlertCard({
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-sm font-bold leading-snug text-pretty">{alert.title}</h3>
+            <div className="flex min-w-0 items-start gap-2">
+              {!isRead && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-cyan animate-pulse-dot" aria-label="غير مقروء" />}
+              <button type="button" onClick={() => { onMarkRead(alert.id); onViewDetail(alert) }} className="text-start text-sm font-bold leading-snug text-pretty hover:text-cyan focus-visible:rounded-sm">
+                {alert.title}
+              </button>
+            </div>
             <span
               className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-bold ${sev.bg} ${sev.border} ${sev.text}`}
             >
@@ -149,47 +176,86 @@ export function AlertFeed({
   statuses,
   resolvedCount,
   onAction,
+  onViewDetail,
 }: {
   alerts: Alert[]
   statuses: Record<string, AlertStatus>
   resolvedCount: number
   onAction: (id: string, kind: 'confirm' | 'dismiss' | 'stream') => void
+  onViewDetail: (alert: Alert) => void
 }) {
+  const [readIds, setReadIds] = useState<string[]>([])
+  const unreadCount = alerts.filter((alert) => !readIds.includes(alert.id)).length
+  const orderedAlerts = [...alerts].sort((a, b) => {
+    const severityDifference = SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity)
+    return severityDifference || timeOfDay(b.time) - timeOfDay(a.time)
+  })
+  const groups = SEVERITY_ORDER
+    .map((severity) => ({ severity, alerts: orderedAlerts.filter((alert) => alert.severity === severity) }))
+    .filter((group) => group.alerts.length > 0)
+  const markRead = (id: string) => setReadIds((current) => current.includes(id) ? current : [...current, id])
+
   return (
     <aside
       id="sec-alerts"
       aria-labelledby="alerts-title"
       className="glass flex min-h-0 scroll-mt-24 flex-col rounded-2xl"
     >
-      <div className="flex items-center justify-between border-b border-border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
         <h2 id="alerts-title" className="flex items-center gap-2 text-sm font-bold">
           <span className="relative flex size-2.5">
             <span className="absolute inline-flex size-full rounded-full bg-police text-police animate-pulse-dot" />
           </span>
-          تنبيهات النظام
-          <span className="text-xs font-normal text-muted-foreground" dir="ltr">
-            (Alerts)
-          </span>
+          مركز الإشعارات
+          <span className="text-xs font-normal text-muted-foreground" dir="ltr">(Notifications)</span>
         </h2>
-        <span className="flex size-7 items-center justify-center rounded-full bg-police text-xs font-bold text-destructive-foreground shadow-[0_0_14px_-2px_var(--police)]">
-          <AnimatedNumber value={alerts.filter((alert) => (statuses[alert.id] ?? 'ongoing') === 'ongoing').length} />
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-cyan/30 bg-cyan/10 px-2.5 py-1 text-[10px] font-semibold text-cyan" aria-label={`${unreadCount} غير مقروء`}>
+            غير مقروء <AnimatedNumber value={unreadCount} />
+          </span>
+          <button type="button" disabled={unreadCount === 0} onClick={() => setReadIds(alerts.map((alert) => alert.id))} className="rounded-lg px-2 py-1.5 text-[10px] font-semibold text-muted-foreground transition-colors hover:text-cyan disabled:cursor-not-allowed disabled:opacity-40">
+            تعليم الكل كمقروء
+          </button>
+          <span className="flex size-7 items-center justify-center rounded-full bg-police text-xs font-bold text-destructive-foreground shadow-[0_0_14px_-2px_var(--police)]">
+            <AnimatedNumber value={alerts.filter((alert) => (statuses[alert.id] ?? 'ongoing') === 'ongoing').length} />
+          </span>
+        </div>
       </div>
 
       <ul className="flex max-h-[34rem] min-h-0 flex-col gap-3 overflow-y-auto p-3">
-        {alerts.map((a, index) => (
-          <AlertCard key={a.id} alert={a} status={statuses[a.id] ?? 'ongoing'} animationIndex={index} onAction={onAction} />
+        {groups.map((group) => (
+          <li key={group.severity} className="flex flex-col gap-2">
+            <h3 className="flex items-center justify-between px-1 text-[11px] font-semibold text-muted-foreground">
+              <span>{SEVERITY_GROUP[group.severity]}</span>
+              <span className="font-mono tabular-nums" dir="ltr">{group.alerts.length}</span>
+            </h3>
+            <ul className="flex flex-col gap-2">
+              {group.alerts.map((alert, index) => (
+                <AlertCard
+                  key={alert.id}
+                  alert={alert}
+                  status={statuses[alert.id] ?? 'ongoing'}
+                  animationIndex={index}
+                  isRead={readIds.includes(alert.id)}
+                  onMarkRead={markRead}
+                  onViewDetail={onViewDetail}
+                  onAction={onAction}
+                />
+              ))}
+            </ul>
+          </li>
         ))}
         {alerts.length === 0 && (
           <li className="flex flex-col items-center gap-2 py-12 text-center text-sm text-muted-foreground">
             <CheckCircle2 className="size-8 text-resolved" aria-hidden />
-            لا توجد تنبيهات نشطة حالياً
+            لا توجد إشعارات تطابق المرشحات الحالية
           </li>
         )}
       </ul>
 
-      <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
+      <div className="flex flex-col gap-1 border-t border-border px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span>تم تغيير حالة {resolvedCount} تنبيه محليًا خلال هذه الجلسة</span>
+        <span>حالات القراءة مؤقتة ولا تُحفظ.</span>
         <span className="flex items-center gap-1.5 text-suspicious">
           <span className="size-1.5 rounded-full bg-suspicious" />
           بيانات وإجراءات تجريبية؛ لا يوجد إرسال فعلي

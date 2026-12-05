@@ -12,13 +12,17 @@ import { AnalyticsPanel } from './analytics-panel'
 import { AlertFeed } from './alert-feed'
 import { RecentEvents } from './recent-events'
 import { IncidentLogs } from './incident-logs'
+import { IncidentTimeline } from './incident-timeline'
+import { IncidentDetailsDrawer } from './incident-details-drawer'
+import { GlobalSearch } from './global-search'
 import { RadarScan } from './radar-scan'
 import { RiskScore } from './risk-score'
 import { IncidentAssistant } from './incident-assistant'
 import { FalseAlarmReview } from './false-alarm-review'
 import { TrafficIntelligence } from './traffic-intelligence'
 import { PitchView } from '@/components/pitch/pitch-view'
-import { CAMERAS, INCOMING_ALERTS, INITIAL_ALERTS, type Alert } from '@/lib/surveillance-data'
+import { CAMERAS, INCIDENT_TYPE_LABEL, INCOMING_ALERTS, INITIAL_ALERTS, LOGS, type Alert } from '@/lib/surveillance-data'
+import type { DashboardIncident, DashboardSelection, IncidentStatus, StoredCamera, StoredIncident } from './command-center-types'
 
 const SEVERITY_RANK = { police: 'high', medical: 'medium', suspicious: 'low', resolved: 'low' } as const
 type AlertStatus = 'ongoing' | 'handled' | 'filtered'
@@ -52,7 +56,33 @@ function manualAlert(camId: string | null, seq: number): Alert {
   }
 }
 
-export function Dashboard({ isAdmin = false, userName }: { isAdmin?: boolean; userName?: string }) {
+type DashboardProps = {
+  isAdmin?: boolean
+  userName?: string
+  initialIncidents?: StoredIncident[]
+  initialCameras?: StoredCamera[]
+  dataUnavailable?: boolean
+}
+
+function alertToTimelineItem(alert: Alert): DashboardIncident {
+  return {
+    id: alert.id,
+    kind: 'demo',
+    source: 'demo',
+    type: alert.type,
+    severity: alert.severity,
+    agency: alert.agency,
+    title: alert.title,
+    location: alert.location,
+    status: 'ongoing',
+    occurredAt: new Date().toISOString(),
+    cameraId: alert.cameraId,
+    confidence: alert.confidence,
+    timeLabel: alert.time,
+  }
+}
+
+export function Dashboard({ isAdmin = false, userName, initialIncidents = [], initialCameras = [], dataUnavailable = false }: DashboardProps) {
   const router = useRouter()
   const [view, setView] = useState<View>('dashboard')
   const [activeSection, setActiveSection] = useState('dashboard')
@@ -69,11 +99,20 @@ export function Dashboard({ isAdmin = false, userName }: { isAdmin?: boolean; us
   })
   const [alerts, setAlerts] = useState<Alert[]>(INITIAL_ALERTS)
   const [alertStatuses, setAlertStatuses] = useState<Record<string, AlertStatus>>({})
+  const [storedIncidents, setStoredIncidents] = useState(initialIncidents)
+  const [demoTimelineStatuses, setDemoTimelineStatuses] = useState<Record<string, IncidentStatus>>({})
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [selectedDetails, setSelectedDetails] = useState<DashboardSelection | null>(null)
   const [resolved, setResolved] = useState(0)
   const [manualSeq, setManualSeq] = useState(1)
   const [focusedCam, setFocusedCam] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const closeSearch = useCallback(() => setSearchOpen(false), [])
+  const applyDemoStatus = (id: string, status: IncidentStatus) => {
+    setDemoTimelineStatuses((previous) => ({ ...previous, [id]: status }))
+    setAlertStatuses((previous) => ({ ...previous, [id]: status }))
+  }
 
   useEffect(() => {
     let i = 0
@@ -83,6 +122,17 @@ export function Dashboard({ isAdmin = false, userName }: { isAdmin?: boolean; us
       setAlerts((prev) => (prev.some((a) => a.id === next.id) ? prev : [next, ...prev]))
     }, 9000)
     return () => clearInterval(id)
+  }, [])
+
+  useEffect(() => {
+    const openOnShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', openOnShortcut)
+    return () => window.removeEventListener('keydown', openOnShortcut)
   }, [])
 
   const handleAction = (id: string, kind: 'confirm' | 'dismiss' | 'stream') => {
@@ -135,6 +185,43 @@ export function Dashboard({ isAdmin = false, userName }: { isAdmin?: boolean; us
     }
   }
 
+  const openSearchSelection = (selection: DashboardSelection) => {
+    setSelectedDetails(selection)
+    if (selection.entity === 'camera' && selection.value.source === 'demo' && CAMERAS.some((camera) => camera.id === selection.value.id)) {
+      setFocusedCam(selection.value.id)
+      scrollToSection('sec-cameras')
+    }
+  }
+
+  const updateIncidentStatus = async (selection: Extract<DashboardSelection, { entity: 'incident' }>, status: IncidentStatus) => {
+    const incident = selection.value
+    if (incident.source === 'demo') {
+      applyDemoStatus(incident.id, status)
+    } else {
+      const response = await fetch('/api/incidents', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: incident.id, status }),
+      })
+      if (!response.ok) throw new Error('incident-status-update-failed')
+      setStoredIncidents((previous) => previous.map((row) => row.id === incident.id ? { ...row, status } : row))
+    }
+    setSelectedDetails((current) => current?.entity === 'incident' && current.value.id === incident.id
+      ? { entity: 'incident', value: { ...current.value, status } }
+      : current)
+  }
+
+  const openAlertDetails = (alert: Alert) => setSelectedDetails({ entity: 'incident', value: alertToTimelineItem(alert) })
+  const openDemoLogDetails = (id: string) => {
+    const log = LOGS.find((entry) => entry.id === id)
+    if (!log) return
+    const demo = new Date()
+    const match = log.time.match(/(\d{1,2}):(\d{2})\s*([مص])/)
+    if (match) demo.setHours((Number(match[1]) % 12) + (match[3] === 'م' ? 12 : 0), Number(match[2]), 0, 0)
+    const severity = log.type === 'fight' || log.type === 'traffic' ? 'police' : log.type === 'fall' ? 'medical' : 'suspicious'
+    setSelectedDetails({ entity: 'incident', value: { id: log.id, kind: 'demo', source: 'demo', type: log.type, severity, agency: log.agency, title: INCIDENT_TYPE_LABEL[log.type], location: log.location, status: demoTimelineStatuses[log.id] ?? log.status, occurredAt: demo.toISOString(), timeLabel: log.time } })
+  }
+
   const q = filters.query.trim()
   const today = localDateValue()
   const dateRangeMatchesToday = (!filters.dateFrom || filters.dateFrom <= today) && (!filters.dateTo || filters.dateTo >= today)
@@ -177,6 +264,7 @@ export function Dashboard({ isAdmin = false, userName }: { isAdmin?: boolean; us
           view={view}
           onViewChange={changeView}
           menuOpen={menuOpen}
+          onSearchOpen={() => setSearchOpen(true)}
           layout={layout}
           onLayoutChange={setLayout}
           onManualDispatch={() => dispatchManual(focusedCam)}
@@ -205,15 +293,21 @@ export function Dashboard({ isAdmin = false, userName }: { isAdmin?: boolean; us
                   activeAlerts={activeAlertCount}
                   resolvedCount={resolved}
                 />
-                <AnalyticsPanel />
+                <AnalyticsPanel storedIncidents={storedIncidents} dataUnavailable={dataUnavailable} />
               </div>
               <div className="flex min-w-0 flex-col gap-4">
-                <AlertFeed alerts={visibleAlerts} statuses={alertStatuses} resolvedCount={resolved} onAction={handleAction} />
-                <RecentEvents onViewAll={() => scrollToSection('sec-logs')} />
+                <AlertFeed alerts={visibleAlerts} statuses={alertStatuses} resolvedCount={resolved} onAction={handleAction} onViewDetail={openAlertDetails} />
+                <RecentEvents onViewAll={() => scrollToSection('sec-logs')} onOpen={openDemoLogDetails} />
               </div>
             </div>
 
-            <IncidentLogs aiFilterEnabled={filters.aiFilter} filters={filters} />
+            <IncidentLogs aiFilterEnabled={filters.aiFilter} filters={filters} onOpenIncident={openDemoLogDetails} statusOverrides={demoTimelineStatuses} onDemoStatusChange={applyDemoStatus} />
+            <IncidentTimeline
+              storedIncidents={storedIncidents}
+              demoStatuses={demoTimelineStatuses}
+              dataUnavailable={dataUnavailable}
+              onSelect={(event) => setSelectedDetails({ entity: 'incident', value: event })}
+            />
 
             <div className="grid gap-4 xl:grid-cols-2">
               <RadarScan activeAlerts={activeAlertCount} focusedId={focusedCam} onFocus={setFocusedCam} />
@@ -227,6 +321,19 @@ export function Dashboard({ isAdmin = false, userName }: { isAdmin?: boolean; us
           </div>
         )}
       </main>
+      <GlobalSearch
+        open={searchOpen}
+        onClose={closeSearch}
+        storedIncidents={storedIncidents}
+        storedCameras={initialCameras}
+        dataUnavailable={dataUnavailable}
+        onSelect={openSearchSelection}
+      />
+      <IncidentDetailsDrawer
+        selection={selectedDetails}
+        onClose={() => setSelectedDetails(null)}
+        onStatusChange={updateIncidentStatus}
+      />
     </div>
   )
 }

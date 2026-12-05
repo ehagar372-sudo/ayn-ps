@@ -17,7 +17,7 @@ const TYPE_TONE: Record<IncidentType, string> = {
   suspicious: 'border-suspicious/50 bg-suspicious/10 text-suspicious',
 }
 
-export function RecentEvents({ onViewAll }: { onViewAll: () => void }) {
+export function RecentEvents({ onViewAll, onOpen }: { onViewAll: () => void; onOpen: (id: string) => void }) {
   const items = LOGS.slice(0, 5)
 
   return (
@@ -25,7 +25,7 @@ export function RecentEvents({ onViewAll }: { onViewAll: () => void }) {
       <div className="flex items-center justify-between border-b border-border p-4">
         <h2 id="events-title" className="text-sm font-bold">
           آخر الأحداث
-          <span className="ms-2 text-xs font-normal text-muted-foreground">          بيانات عرض توضيحية</span>
+          <span className="ms-2 text-xs font-normal text-muted-foreground">بيانات عرض توضيحية</span>
         </h2>
         <button
           type="button"
@@ -40,21 +40,17 @@ export function RecentEvents({ onViewAll }: { onViewAll: () => void }) {
         {items.map((item, index) => {
           const Icon = TYPE_ICON[item.type]
           return (
-            <li
-              key={item.id}
-              style={{ animationDelay: `${index * 45}ms` }}
-              className="animate-card-enter flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-secondary/50"
-            >
-              <span
-                className={`flex size-11 shrink-0 items-center justify-center rounded-xl border ${TYPE_TONE[item.type]}`}
-              >
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-semibold">{INCIDENT_TYPE_LABEL[item.type]}</span>
-                <span className="truncate text-[11px] text-muted-foreground">{item.location}</span>
-              </div>
-              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{item.time}</span>
+            <li key={item.id} style={{ animationDelay: `${index * 45}ms` }} className="animate-card-enter">
+              <button type="button" onClick={() => onOpen(item.id)} className="flex w-full items-center gap-3 rounded-xl p-2 text-start transition-colors hover:bg-secondary/50 focus-visible:border-cyan/30">
+                <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl border ${TYPE_TONE[item.type]}`}>
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-semibold">{INCIDENT_TYPE_LABEL[item.type]}</span>
+                  <span className="truncate text-[11px] text-muted-foreground">{item.location}</span>
+                </span>
+                <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{item.time}</span>
+              </button>
             </li>
           )
         })}

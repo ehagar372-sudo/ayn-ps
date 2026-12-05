@@ -1,176 +1,245 @@
-import { Activity, CheckCircle2, Clock3, ShieldOff } from 'lucide-react'
-import { AnimatedNumber } from '@/components/ui/animated-number'
-import { INCIDENT_TYPE_LABEL, LOGS, WEEKLY_TREND, type IncidentType } from '@/lib/surveillance-data'
+'use client'
 
-// Illustrative sample data (not measured values).
-const HOURLY = [3, 5, 4, 7, 9, 6, 8, 12, 15, 11, 14, 18, 16, 13, 10, 12, 17, 21, 24, 19, 22, 26, 23, 20]
+import { useMemo, useState } from 'react'
+import { Activity, CalendarDays, CheckCircle2, Clock3, Database, ShieldOff } from 'lucide-react'
+import { AnimatedNumber } from '@/components/ui/animated-number'
+import { INCIDENT_TYPE_LABEL, LOG_STATUS_LABEL, LOGS, type IncidentType } from '@/lib/surveillance-data'
+import type { StoredIncident } from './command-center-types'
+
+type Source = 'database' | 'demo'
+type AnalyticsRecord = {
+  id: string
+  type: string
+  status: string
+  day: string
+  hour: number
+}
 
 const TYPE_COLOR: Record<IncidentType, string> = {
   fight: 'bg-police',
-  traffic: 'bg-police/60',
+  traffic: 'bg-blue',
   fall: 'bg-medical',
   suspicious: 'bg-suspicious',
 }
 
-function SampleBadge() {
+const DATE_PARTS = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Cairo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+const DAY_LABEL = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+  weekday: 'short',
+  timeZone: 'Africa/Cairo',
+})
+
+const HOUR_FORMAT = new Intl.DateTimeFormat('en-US', {
+  hour: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'Africa/Cairo',
+})
+
+function dateKey(date: Date) {
+  const parts = DATE_PARTS.formatToParts(date)
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+  return `${get('year')}-${get('month')}-${get('day')}`
+}
+
+function addDays(key: string, days: number) {
+  const date = new Date(`${key}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+function dayDifference(start: string, end: string) {
+  return Math.round((new Date(`${end}T00:00:00Z`).getTime() - new Date(`${start}T00:00:00Z`).getTime()) / 86_400_000)
+}
+
+function demoHour(time: string) {
+  const match = time.match(/(\d{1,2}):(\d{2})\s*([مص])/)
+  if (!match) return 0
+  return (Number(match[1]) % 12) + (match[3] === 'م' ? 12 : 0)
+}
+
+function recordHour(timestamp: string) {
+  const hour = Number(HOUR_FORMAT.formatToParts(new Date(timestamp)).find((part) => part.type === 'hour')?.value ?? 0)
+  return Math.min(23, hour)
+}
+
+function Metric({ label, value, tone, icon: Icon }: { label: string; value: number; tone: string; icon: typeof Activity }) {
   return (
-    <span className="rounded-md border border-suspicious/40 bg-suspicious/10 px-2 py-0.5 text-[10px] font-semibold text-suspicious">
-      بيانات توضيحية
-    </span>
+    <div className="animate-card-enter flex items-start justify-between gap-2 rounded-xl border border-border bg-secondary/40 p-3">
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="text-[11px] text-muted-foreground">{label}</span>
+        <AnimatedNumber value={value} className={`text-2xl font-bold tabular-nums ${tone}`} />
+      </div>
+      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+    </div>
   )
 }
 
-export function AnalyticsPanel() {
-  const max = Math.max(...HOURLY)
-  const peakHour = HOURLY.indexOf(max)
-  const weeklyMax = Math.max(...WEEKLY_TREND.map((d) => d.before))
-  const beforeTotal = WEEKLY_TREND.reduce((n, d) => n + d.before, 0)
-  const afterTotal = WEEKLY_TREND.reduce((n, d) => n + d.after, 0)
-  const reduction = beforeTotal ? Math.round((1 - afterTotal / beforeTotal) * 100) : 0
+export function AnalyticsPanel({
+  storedIncidents,
+  dataUnavailable,
+}: {
+  storedIncidents: StoredIncident[]
+  dataUnavailable: boolean
+}) {
+  const [source, setSource] = useState<Source>('database')
+  const [typeFilter, setTypeFilter] = useState<IncidentType | 'all'>('all')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const today = dateKey(new Date())
 
-  const total = LOGS.length
-  const handled = LOGS.filter((l) => l.status === 'handled').length
-  const ongoing = LOGS.filter((l) => l.status === 'ongoing').length
-  const filtered = LOGS.filter((l) => l.status === 'filtered').length
-
-  const KPIS = [
-    { icon: Activity, label: 'حوادث في السجل', value: total, tone: 'text-foreground' },
-    { icon: CheckCircle2, label: 'تم التعامل', value: handled, tone: 'text-resolved' },
-    { icon: Clock3, label: 'جاري المتابعة', value: ongoing, tone: 'text-medical' },
-    { icon: ShieldOff, label: 'مستبعدة في المثال', value: filtered, tone: 'text-cyan' }
-  ]
-
-  const BREAKDOWN = (Object.keys(INCIDENT_TYPE_LABEL) as IncidentType[]).map((t) => {
-    const count = LOGS.filter((l) => l.type === t).length
-    return {
-      label: INCIDENT_TYPE_LABEL[t],
-      count,
-      percent: total ? Math.round((count / total) * 100) : 0,
-      color: TYPE_COLOR[t],
+  const dataset = useMemo<AnalyticsRecord[]>(() => {
+    if (source === 'database') {
+      return storedIncidents.map((row) => ({
+        id: row.id,
+        type: row.type,
+        status: row.status,
+        day: dateKey(new Date(row.occurredAt)),
+        hour: recordHour(row.occurredAt),
+      }))
     }
-  })
+    return LOGS.map((row) => ({
+      id: row.id,
+      type: row.type,
+      status: row.status,
+      day: today,
+      hour: demoHour(row.time),
+    }))
+  }, [source, storedIncidents, today])
+
+  const filtered = useMemo(() => dataset.filter((row) => {
+    if (typeFilter !== 'all' && row.type !== typeFilter) return false
+    if (dateFrom && row.day < dateFrom) return false
+    if (dateTo && row.day > dateTo) return false
+    return true
+  }), [dataset, dateFrom, dateTo, typeFilter])
+
+  const totals = {
+    total: filtered.length,
+    ongoing: filtered.filter((row) => row.status === 'ongoing').length,
+    handled: filtered.filter((row) => row.status === 'handled').length,
+    filtered: filtered.filter((row) => row.status === 'filtered').length,
+  }
+
+  const byType = (Object.keys(INCIDENT_TYPE_LABEL) as IncidentType[]).map((type) => ({
+    type,
+    count: filtered.filter((row) => row.type === type).length,
+  }))
+  const maxType = Math.max(1, ...byType.map((item) => item.count))
+  const byHour = Array.from({ length: 24 }, (_, hour) => filtered.filter((row) => row.hour === hour).length)
+  const maxHour = Math.max(1, ...byHour)
+  const dayEnd = dateTo || today
+  const rangeStart = dateFrom || addDays(dayEnd, -6)
+  const sevenDayStart = addDays(dayEnd, -6)
+  const chartStart = rangeStart > dayEnd ? dayEnd : rangeStart > sevenDayStart ? rangeStart : sevenDayStart
+  const dayCount = Math.min(7, Math.max(1, dayDifference(chartStart, dayEnd) + 1))
+  const days = Array.from({ length: dayCount }, (_, index) => addDays(chartStart, index))
+  const dailyCounts = days.map((day) => filtered.filter((row) => row.day === day).length)
+  const maxDaily = Math.max(1, ...dailyCounts)
+  const invalidRange = Boolean(dateFrom && dateTo && dateFrom > dateTo)
 
   return (
-    <section id="sec-analytics" aria-labelledby="analytics-title" className="glass scroll-mt-24 rounded-2xl p-4">
-      <h2 id="analytics-title" className="mb-4 text-sm font-bold">
-        التحليلات
-        <span className="ms-2 text-xs font-normal text-muted-foreground">
-          مؤشرات توضيحية محسوبة من بيانات العرض التجريبية فقط
-        </span>
-      </h2>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {KPIS.map(({ icon: Icon, label, value, tone }, index) => (
-          <div
-            key={label}
-            style={{ animationDelay: `${index * 55}ms` }}
-            className="animate-card-enter flex items-start justify-between gap-2 rounded-xl border border-border bg-secondary/40 p-3"
-          >
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">{label}</span>
-              <AnimatedNumber value={value} className={`text-2xl font-bold tabular-nums ${tone}`} />
-            </div>
-            <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          </div>
-        ))}
+    <section id="sec-analytics" aria-labelledby="analytics-title" className="glass scroll-mt-24 rounded-2xl p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="analytics-title" className="text-sm font-bold">التحليلات التفاعلية</h2>
+          <p className="mt-1 text-xs text-muted-foreground">تتغير المؤشرات والرسوم حسب مصدر البيانات والفلاتر المحددة.</p>
+        </div>
+        <div className="flex rounded-xl border border-border bg-secondary/50 p-1" role="group" aria-label="مصدر التحليلات">
+          <button type="button" aria-pressed={source === 'database'} onClick={() => setSource('database')} className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${source === 'database' ? 'bg-cyan/15 text-cyan' : 'text-muted-foreground hover:text-foreground'}`}>
+            <span className="inline-flex items-center gap-1.5"><Database className="size-3.5" aria-hidden />السجلات المحفوظة</span>
+          </button>
+          <button type="button" aria-pressed={source === 'demo'} onClick={() => setSource('demo')} className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${source === 'demo' ? 'bg-cyan/15 text-cyan' : 'text-muted-foreground hover:text-foreground'}`}>
+            بيانات العرض
+          </button>
+        </div>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <div className="rounded-xl border border-border bg-secondary/40 p-3">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold">كثافة الحوادث حسب الساعة</span>
-            <span className="flex items-center gap-2 text-muted-foreground">
-              ذروة: {String(peakHour).padStart(2, '0')}:00
-              <SampleBadge />
-            </span>
+      <div className="mt-4 grid gap-2 sm:grid-cols-3">
+        <label className="flex h-10 items-center gap-2 rounded-xl border border-border bg-background/70 px-3 text-xs text-muted-foreground">
+          النوع
+          <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as IncidentType | 'all')} className="min-w-0 flex-1 bg-transparent text-foreground outline-none">
+            <option value="all" className="bg-card">كل الأنواع</option>
+            {(Object.keys(INCIDENT_TYPE_LABEL) as IncidentType[]).map((type) => <option key={type} value={type} className="bg-card">{INCIDENT_TYPE_LABEL[type]}</option>)}
+          </select>
+        </label>
+        <label className="flex h-10 items-center gap-2 rounded-xl border border-border bg-background/70 px-3 text-xs text-muted-foreground">
+          <CalendarDays className="size-3.5" aria-hidden />من
+          <input type="date" aria-label="تاريخ البداية للتحليلات" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} className="min-w-0 flex-1 bg-transparent text-foreground outline-none" />
+        </label>
+        <label className="flex h-10 items-center gap-2 rounded-xl border border-border bg-background/70 px-3 text-xs text-muted-foreground">
+          <CalendarDays className="size-3.5" aria-hidden />إلى
+          <input type="date" aria-label="تاريخ النهاية للتحليلات" value={dateTo} onChange={(event) => setDateTo(event.target.value)} className="min-w-0 flex-1 bg-transparent text-foreground outline-none" />
+        </label>
+      </div>
+
+      {invalidRange && <p role="alert" className="mt-3 text-xs font-medium text-medical">تاريخ البداية يجب أن يسبق تاريخ النهاية.</p>}
+      {dataUnavailable && source === 'database' && <p role="status" className="mt-3 text-xs text-medical">تعذر تحميل بعض سجلات قاعدة البيانات؛ يمكنك اختيار بيانات العرض التوضيحية.</p>}
+      <p className="mt-2 text-[10px] text-muted-foreground">
+        {source === 'database' ? `مصدر فعلي: آخر ${storedIncidents.length} سجلًا محمّلًا من قاعدة البيانات.` : 'بيانات تجريبية ثابتة؛ نطاق التاريخ يطابق تاريخ العرض فقط.'}
+      </p>
+
+      <dl className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Metric label="إجمالي الأحداث" value={totals.total} tone="text-foreground" icon={Activity} />
+        <Metric label="قيد المتابعة" value={totals.ongoing} tone="text-medical" icon={Clock3} />
+        <Metric label="تم التعامل" value={totals.handled} tone="text-resolved" icon={CheckCircle2} />
+        <Metric label={source === 'demo' ? 'مستبعدة في المثال' : 'مستبعدة'} value={totals.filtered} tone="text-cyan" icon={ShieldOff} />
+      </dl>
+
+      <div className="mt-4 grid gap-3 xl:grid-cols-2">
+        <div className="rounded-xl border border-border bg-secondary/30 p-3">
+          <div className="mb-3 flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold">كثافة الأحداث حسب الساعة</span>
+            <span className="text-[10px] text-muted-foreground">{source === 'demo' ? 'مثال' : 'سجلات محفوظة'}</span>
           </div>
-          <div className="flex h-24 items-end gap-1" role="img" aria-label="مخطط أعمدة توضيحي لعدد الحوادث كل ساعة">
-            {HOURLY.map((v, i) => (
-              <div
-                key={i}
-                className={`animate-chart-bar flex-1 rounded-t-sm transition-[height,background-color] duration-700 ${
-                  i === peakHour ? 'bg-cyan' : 'bg-blue/40 hover:bg-blue/70'
-                }`}
-                style={{ height: `${(v / max) * 100}%` }}
-                title={`${i}:00 — ${v} حادث`}
-              />
-            ))}
-          </div>
-          <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground" dir="ltr">
-            <span>00</span>
-            <span>06</span>
-            <span>12</span>
-            <span>18</span>
-            <span>23</span>
-          </div>
+          {filtered.length ? (
+            <div className="flex h-24 items-end gap-1" role="img" aria-label="مخطط تفاعلي للأحداث حسب ساعة اليوم">
+              {byHour.map((count, hour) => (
+                <div key={hour} className={`animate-chart-bar min-w-0 flex-1 rounded-t-sm transition-[height,background-color] duration-500 ${count === maxHour && count > 0 ? 'bg-cyan' : 'bg-blue/35'}`} style={{ height: `${count ? Math.max(7, (count / maxHour) * 100) : 2}%` }} title={`${hour}:00 · ${count}`} />
+              ))}
+            </div>
+          ) : <p className="py-8 text-center text-xs text-muted-foreground">لا توجد أحداث ضمن الفلاتر الحالية.</p>}
+          <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground" dir="ltr"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
         </div>
 
-        <div className="rounded-xl border border-border bg-secondary/40 p-3">
-          <span className="mb-3 block text-xs font-semibold">توزيع أنواع الحوادث (من السجل)</span>
-          <div className="flex h-2 overflow-hidden rounded-full bg-secondary">
-            {BREAKDOWN.map((b) => (
-              <div key={b.label} className={`${b.color} transition-[width] duration-700`} style={{ width: `${total ? (b.count / total) * 100 : 0}%` }} />
-            ))}
-          </div>
-          <ul className="mt-3 flex flex-col gap-2">
-            {BREAKDOWN.map((b) => (
-              <li key={b.label} className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2">
-                  <span className={`size-2 rounded-full ${b.color}`} />
-                  {b.label}
-                </span>
-                <span className="font-mono tabular-nums text-muted-foreground">
-                  {b.count} · {b.percent}%
-                </span>
+        <div className="rounded-xl border border-border bg-secondary/30 p-3">
+          <div className="mb-3 flex items-center justify-between gap-2 text-xs"><span className="font-semibold">التوزيع حسب النوع</span><span className="text-[10px] text-muted-foreground">يتبع الفلاتر</span></div>
+          <ul className="flex flex-col gap-3">
+            {byType.map(({ type, count }, index) => (
+              <li key={type} style={{ animationDelay: `${index * 35}ms` }} className="animate-card-enter flex items-center gap-2 text-xs">
+                <span className="w-28 shrink-0 truncate text-muted-foreground">{INCIDENT_TYPE_LABEL[type]}</span>
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-background"><span className={`animate-chart-bar block h-full rounded-full ${TYPE_COLOR[type]} transition-[width] duration-500`} style={{ width: `${(count / maxType) * 100}%` }} /></span>
+                <span className="w-6 text-end font-mono tabular-nums text-foreground" dir="ltr">{count}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="rounded-xl border border-border bg-secondary/40 p-3 lg:col-span-2">
+        <div className="rounded-xl border border-border bg-secondary/30 p-3 xl:col-span-2">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold">مقارنة أسبوعية: قبل التفعيل وبعده</span>
-            <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-sm bg-border" /> قبل التفعيل
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-sm bg-cyan" /> بعد التفعيل
-              </span>
-              <span
-                className="rounded-md border border-resolved/40 bg-resolved/10 px-2 py-0.5 font-semibold text-resolved"
-                dir="ltr"
-              >
-                -{reduction}%
-              </span>
-              <SampleBadge />
-            </span>
+            <span className="font-semibold">اتجاه الأحداث اليومي</span>
+            <span className="text-[10px] text-muted-foreground">آخر {days.length} أيام ضمن النطاق المحدد</span>
           </div>
-          <div
-            className="grid grid-cols-7 gap-2"
-            role="img"
-            aria-label="مقارنة أسبوعية توضيحية لعدد الحوادث قبل وبعد تفعيل النظام"
-          >
-            {WEEKLY_TREND.map((d) => (
-              <div key={d.day} className="flex flex-col items-center gap-1.5">
-                <div className="flex h-28 w-full items-end justify-center gap-1">
-                  <div
-                    className="animate-chart-bar w-1/3 rounded-t-sm bg-border"
-                    style={{ height: `${(d.before / weeklyMax) * 100}%` }}
-                    title={`قبل: ${d.before}`}
-                  />
-                  <div
-                    className="animate-chart-bar w-1/3 rounded-t-sm bg-cyan shadow-[0_0_10px_-2px_var(--cyan)]"
-                    style={{ height: `${(d.after / weeklyMax) * 100}%` }}
-                    title={`بعد: ${d.after}`}
-                  />
+          {invalidRange ? <p className="py-6 text-center text-xs text-muted-foreground">صحح نطاق التاريخ لعرض الاتجاه.</p> : (
+            <div className="grid grid-cols-7 gap-2" role="img" aria-label="عدد الأحداث المسجلة لكل يوم ضمن النطاق المختار">
+              {days.map((day, index) => (
+                <div key={day} className="flex min-w-0 flex-col items-center gap-1.5">
+                  <span className="font-mono text-[9px] tabular-nums text-muted-foreground" dir="ltr">{dailyCounts[index]}</span>
+                  <div className="flex h-16 w-full items-end justify-center rounded-t-sm bg-background/60">
+                    <span className="animate-chart-bar block w-2/3 rounded-t-sm bg-cyan" style={{ height: `${dailyCounts[index] ? Math.max(7, dailyCounts[index] / maxDaily * 100) : 2}%` }} />
+                  </div>
+                  <span className="w-full truncate text-center text-[9px] text-muted-foreground" dir="ltr">{DAY_LABEL.format(new Date(`${day}T12:00:00Z`))}</span>
                 </div>
-                <span className="text-[10px] text-muted-foreground">{d.day}</span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
+      {source === 'demo' && <p className="mt-2 text-[10px] leading-5 text-muted-foreground">الرسوم التوضيحية مشتقة من LOGS الحالية، وليست من نموذج AI أو قياس حركة مرور حقيقي.</p>}
     </section>
   )
 }

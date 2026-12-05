@@ -30,7 +30,7 @@ type MenuState = { id: string; top: number; left: number } | null
 
 const MENU_WIDTH = 192
 
-export function IncidentLogs({ aiFilterEnabled, filters }: { aiFilterEnabled: boolean; filters: Filters }) {
+export function IncidentLogs({ aiFilterEnabled, filters, onOpenIncident, statusOverrides = {}, onDemoStatusChange }: { aiFilterEnabled: boolean; filters: Filters; onOpenIncident: (id: string) => void; statusOverrides?: Record<string, LogStatus>; onDemoStatusChange: (id: string, status: LogStatus) => void }) {
   const [tab, setTab] = useState<Tab>('all')
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -66,7 +66,7 @@ export function IncidentLogs({ aiFilterEnabled, filters }: { aiFilterEnabled: bo
   const dateRangeMatchesToday = (!filters.dateFrom || filters.dateFrom <= today) && (!filters.dateTo || filters.dateTo >= today)
 
   const rows = useMemo(() => {
-    const list = LOGS.map((l) => ({ ...l, status: overrides[l.id] ?? l.status }))
+    const list = LOGS.map((l) => ({ ...l, status: statusOverrides[l.id] ?? overrides[l.id] ?? l.status }))
       .filter((l) => {
         if (tab === 'filtered' ? l.status !== 'filtered' : aiFilterEnabled && statusFilter !== 'filtered' && filters.status !== 'filtered' && l.status === 'filtered') return false
         if (statusFilter !== 'all' && l.status !== statusFilter) return false
@@ -86,7 +86,7 @@ export function IncidentLogs({ aiFilterEnabled, filters }: { aiFilterEnabled: bo
       })
       .filter((l) => (pinnedOnly ? pinned.includes(l.id) : true))
     return [...list].sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)))
-  }, [tab, aiFilterEnabled, statusFilter, pinnedOnly, pinned, overrides, q, globalQuery, filters, dateRangeMatchesToday])
+  }, [tab, aiFilterEnabled, statusFilter, pinnedOnly, pinned, overrides, statusOverrides, q, globalQuery, filters, dateRangeMatchesToday])
 
   const togglePin = (id: string) =>
     setPinned((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -291,7 +291,7 @@ export function IncidentLogs({ aiFilterEnabled, filters }: { aiFilterEnabled: bo
                         className={`size-3.5 ${isPinned ? 'fill-medical text-medical' : 'text-transparent'}`}
                         aria-label={isPinned ? 'مثبّت' : undefined}
                       />
-                      {row.id}
+                      <button type="button" onClick={() => onOpenIncident(row.id)} className="font-mono text-xs text-cyan underline-offset-4 hover:underline">{row.id}</button>
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -372,6 +372,7 @@ export function IncidentLogs({ aiFilterEnabled, filters }: { aiFilterEnabled: bo
             disabled={menuRow.status !== 'ongoing'}
             onClick={() => {
               markHandled(menuRow.id)
+              onDemoStatusChange(menuRow.id, 'handled')
               setMenu(null)
             }}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"

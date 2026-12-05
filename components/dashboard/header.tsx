@@ -1,6 +1,6 @@
 'use client'
 
-import { LayoutGrid, LogOut, Menu, MonitorPlay, Presentation, Siren } from 'lucide-react'
+import { LayoutGrid, LogOut, Menu, MonitorPlay, Presentation, Search, Siren } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 export type View = 'dashboard' | 'pitch'
@@ -55,6 +55,7 @@ export function AppHeader({
   onManualDispatch,
   onSignOut,
   onMenuClick,
+  onSearchOpen,
   menuOpen = false,
 }: {
   view: View
@@ -65,6 +66,7 @@ export function AppHeader({
   onSignOut: () => void
   /** opens the sidebar drawer on small screens */
   onMenuClick?: () => void
+  onSearchOpen: () => void
   menuOpen?: boolean
 }) {
   const cycleLayout = () => onLayoutChange(LAYOUT_ORDER[(LAYOUT_ORDER.indexOf(layout) + 1) % LAYOUT_ORDER.length])
@@ -136,6 +138,16 @@ export function AppHeader({
 
       <div className="flex items-center gap-2">
         <LiveClock />
+        <button
+          type="button"
+          onClick={onSearchOpen}
+          aria-label="فتح البحث الشامل"
+          aria-keyshortcuts="Control+K Meta+K"
+          title="البحث الشامل · Ctrl+K"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/60 text-muted-foreground transition-colors hover:border-cyan/50 hover:text-cyan"
+        >
+          <Search className="size-4" aria-hidden />
+        </button>
         <button
           type="button"
           onClick={cycleLayout}

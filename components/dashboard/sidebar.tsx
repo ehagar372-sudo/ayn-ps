@@ -5,6 +5,7 @@ import Link from 'next/link'
 import {
   Activity,
   Bell,
+  CalendarClock,
   BrainCircuit,
   Camera,
   ClipboardList,
@@ -57,6 +58,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'false-alarms', label: 'مراجعة الإنذارات', icon: ShieldCheck, target: 'sec-false-alarms' },
   { key: 'traffic-intelligence', label: 'ذكاء المرور', icon: Activity, target: 'sec-traffic-intelligence' },
   { key: 'logs', label: 'سجل الحوادث', icon: ClipboardList, target: 'sec-logs' },
+  { key: 'timeline', label: 'الخط الزمني', icon: CalendarClock, target: 'sec-timeline' },
   { key: 'pitch', label: 'عن المشروع والتقنية', icon: Presentation, view: 'pitch' },
   { key: 'home', label: 'الصفحة الرئيسية', icon: House, href: '/' },
   { key: 'citizen-report', label: 'نموذج بلاغ المواطنين', icon: Megaphone, href: '/report' },
