@@ -55,6 +55,7 @@ export function AppHeader({
   onManualDispatch,
   onSignOut,
   onMenuClick,
+  menuOpen = false,
 }: {
   view: View
   onViewChange: (v: View) => void
@@ -64,6 +65,7 @@ export function AppHeader({
   onSignOut: () => void
   /** opens the sidebar drawer on small screens */
   onMenuClick?: () => void
+  menuOpen?: boolean
 }) {
   const cycleLayout = () => onLayoutChange(LAYOUT_ORDER[(LAYOUT_ORDER.indexOf(layout) + 1) % LAYOUT_ORDER.length])
 
@@ -75,6 +77,8 @@ export function AppHeader({
             type="button"
             onClick={onMenuClick}
             aria-label="فتح القائمة"
+            aria-controls="operations-sidebar"
+            aria-expanded={menuOpen}
             className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/60 text-muted-foreground transition-colors hover:text-foreground lg:hidden"
           >
             <Menu className="size-5" aria-hidden />
@@ -91,7 +95,21 @@ export function AppHeader({
       </div>
 
       <nav aria-label="أقسام التطبيق" className="order-last w-full md:order-none md:w-auto">
-        <div role="tablist" className="flex rounded-xl border border-border bg-secondary/60 p-1 text-sm">
+        <div
+          role="tablist"
+          aria-label="عرض غرفة العمليات"
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+            event.preventDefault()
+            const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+            const current = tabs.indexOf(document.activeElement as HTMLButtonElement)
+            const delta = event.key === 'ArrowLeft' ? 1 : -1
+            const next = tabs[(current + delta + tabs.length) % tabs.length]
+            next?.focus()
+            next?.click()
+          }}
+          className="flex rounded-xl border border-border bg-secondary/60 p-1 text-sm"
+        >
           {(
             [
               { id: 'dashboard', label: 'لوحة التحكم', icon: MonitorPlay },
@@ -103,6 +121,7 @@ export function AppHeader({
               role="tab"
               type="button"
               aria-selected={view === id}
+              tabIndex={view === id ? 0 : -1}
               onClick={() => onViewChange(id)}
               className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-1.5 font-semibold transition-all duration-300 md:flex-none ${
                 view === id ? 'bg-blue/20 text-cyan glow-cyan' : 'text-muted-foreground hover:text-foreground'
@@ -130,10 +149,12 @@ export function AppHeader({
         <button
           type="button"
           onClick={onManualDispatch}
+          aria-label="إضافة تنبيه تجريبي للجلسة"
+          title="تنبيه توضيحي محلي فقط"
           className="flex h-10 items-center gap-2 rounded-xl border border-police/60 bg-police/15 px-3 text-sm font-semibold text-police transition-all duration-300 hover:scale-[1.02] hover:bg-police hover:text-destructive-foreground hover:shadow-[0_0_24px_-4px_var(--police)]"
         >
           <Siren className="size-4" aria-hidden />
-          <span className="hidden sm:inline">إرسال بلاغ طوارئ يدوي</span>
+          <span className="hidden sm:inline">إضافة تنبيه تجريبي</span>
         </button>
         <button
           type="button"

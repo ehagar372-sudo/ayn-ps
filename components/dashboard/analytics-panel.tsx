@@ -1,4 +1,5 @@
 import { Activity, CheckCircle2, Clock3, ShieldOff } from 'lucide-react'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 import { INCIDENT_TYPE_LABEL, LOGS, WEEKLY_TREND, type IncidentType } from '@/lib/surveillance-data'
 
 // Illustrative sample data (not measured values).
@@ -36,7 +37,7 @@ export function AnalyticsPanel() {
     { icon: Activity, label: 'حوادث في السجل', value: total, tone: 'text-foreground' },
     { icon: CheckCircle2, label: 'تم التعامل', value: handled, tone: 'text-resolved' },
     { icon: Clock3, label: 'جاري المتابعة', value: ongoing, tone: 'text-medical' },
-    { icon: ShieldOff, label: 'مستبعدة تلقائياً', value: filtered, tone: 'text-cyan' },
+    { icon: ShieldOff, label: 'مستبعدة في المثال', value: filtered, tone: 'text-cyan' }
   ]
 
   const BREAKDOWN = (Object.keys(INCIDENT_TYPE_LABEL) as IncidentType[]).map((t) => {
@@ -54,21 +55,20 @@ export function AnalyticsPanel() {
       <h2 id="analytics-title" className="mb-4 text-sm font-bold">
         التحليلات
         <span className="ms-2 text-xs font-normal text-muted-foreground">
-          الأرقام العلوية والتوزيع محسوبة من سجل الحوادث الحالي
+          مؤشرات توضيحية محسوبة من بيانات العرض التجريبية فقط
         </span>
       </h2>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {KPIS.map(({ icon: Icon, label, value, tone }) => (
+        {KPIS.map(({ icon: Icon, label, value, tone }, index) => (
           <div
             key={label}
-            className="flex items-start justify-between gap-2 rounded-xl border border-border bg-secondary/40 p-3"
+            style={{ animationDelay: `${index * 55}ms` }}
+            className="animate-card-enter flex items-start justify-between gap-2 rounded-xl border border-border bg-secondary/40 p-3"
           >
             <div className="flex flex-col gap-1">
               <span className="text-[11px] text-muted-foreground">{label}</span>
-              <span className={`text-2xl font-bold tabular-nums ${tone}`} dir="ltr">
-                {value}
-              </span>
+              <AnimatedNumber value={value} className={`text-2xl font-bold tabular-nums ${tone}`} />
             </div>
             <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           </div>
@@ -88,7 +88,7 @@ export function AnalyticsPanel() {
             {HOURLY.map((v, i) => (
               <div
                 key={i}
-                className={`flex-1 rounded-t-sm transition-colors ${
+                className={`animate-chart-bar flex-1 rounded-t-sm transition-[height,background-color] duration-700 ${
                   i === peakHour ? 'bg-cyan' : 'bg-blue/40 hover:bg-blue/70'
                 }`}
                 style={{ height: `${(v / max) * 100}%` }}
@@ -109,7 +109,7 @@ export function AnalyticsPanel() {
           <span className="mb-3 block text-xs font-semibold">توزيع أنواع الحوادث (من السجل)</span>
           <div className="flex h-2 overflow-hidden rounded-full bg-secondary">
             {BREAKDOWN.map((b) => (
-              <div key={b.label} className={b.color} style={{ width: `${total ? (b.count / total) * 100 : 0}%` }} />
+              <div key={b.label} className={`${b.color} transition-[width] duration-700`} style={{ width: `${total ? (b.count / total) * 100 : 0}%` }} />
             ))}
           </div>
           <ul className="mt-3 flex flex-col gap-2">
@@ -155,12 +155,12 @@ export function AnalyticsPanel() {
               <div key={d.day} className="flex flex-col items-center gap-1.5">
                 <div className="flex h-28 w-full items-end justify-center gap-1">
                   <div
-                    className="w-1/3 rounded-t-sm bg-border"
+                    className="animate-chart-bar w-1/3 rounded-t-sm bg-border"
                     style={{ height: `${(d.before / weeklyMax) * 100}%` }}
                     title={`قبل: ${d.before}`}
                   />
                   <div
-                    className="w-1/3 rounded-t-sm bg-cyan shadow-[0_0_10px_-2px_var(--cyan)]"
+                    className="animate-chart-bar w-1/3 rounded-t-sm bg-cyan shadow-[0_0_10px_-2px_var(--cyan)]"
                     style={{ height: `${(d.after / weeklyMax) * 100}%` }}
                     title={`بعد: ${d.after}`}
                   />

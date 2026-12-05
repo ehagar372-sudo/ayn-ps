@@ -25,7 +25,7 @@ export function RecentEvents({ onViewAll }: { onViewAll: () => void }) {
       <div className="flex items-center justify-between border-b border-border p-4">
         <h2 id="events-title" className="text-sm font-bold">
           آخر الأحداث
-          <span className="ms-2 text-xs font-normal text-muted-foreground">من سجل الحوادث</span>
+          <span className="ms-2 text-xs font-normal text-muted-foreground">          بيانات عرض توضيحية</span>
         </h2>
         <button
           type="button"
@@ -37,12 +37,13 @@ export function RecentEvents({ onViewAll }: { onViewAll: () => void }) {
       </div>
 
       <ul className="flex flex-col gap-1 p-2">
-        {items.map((item) => {
+        {items.map((item, index) => {
           const Icon = TYPE_ICON[item.type]
           return (
             <li
               key={item.id}
-              className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-secondary/50"
+              style={{ animationDelay: `${index * 45}ms` }}
+              className="animate-card-enter flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-secondary/50"
             >
               <span
                 className={`flex size-11 shrink-0 items-center justify-center rounded-xl border ${TYPE_TONE[item.type]}`}

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Cpu, FileText, LayoutDashboard, Settings, Users, type LucideIcon } from 'lucide-react'
 import { AinLogo } from '@/components/brand/ain-logo'
 
-export type SectionKey = 'reports' | 'system' | 'settings'
+export type SectionKey = 'reports' | 'system' | 'settings' | 'manage'
 
 const TABS: { key: SectionKey | 'dashboard' | 'manage'; label: string; href: string; icon: LucideIcon; adminOnly?: boolean }[] = [
   { key: 'dashboard', label: 'لوحة التحكم', href: '/supervisor', icon: LayoutDashboard },
@@ -30,9 +30,9 @@ export function SectionShell({
   children: ReactNode
 }) {
   return (
-    <main className="min-h-screen p-3 md:p-6">
+    <main className="page-enter min-h-screen p-3 md:p-6">
       <div className="mx-auto flex max-w-6xl flex-col gap-5">
-        <header className="glass flex flex-col gap-3 rounded-2xl px-4 py-3 md:flex-row md:items-center md:justify-between">
+        <header className="glass flex flex-col gap-3 rounded-2xl px-4 py-3 shadow-[0_16px_40px_-32px_rgba(34,211,238,0.35)] md:flex-row md:items-center md:justify-between">
           <Link href="/supervisor" aria-label="لوحة التحكم">
             <AinLogo compact className="text-cyan" />
           </Link>

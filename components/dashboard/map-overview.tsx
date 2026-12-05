@@ -1,6 +1,7 @@
 'use client'
 
 import { Info } from 'lucide-react'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 import { CAMERAS, SEVERITY_CLASS } from '@/lib/surveillance-data'
 
 // Positions are purely decorative (percent of the schematic canvas).
@@ -110,7 +111,7 @@ export function MapOverview({
           <div key={s.label} className="flex flex-col gap-1 px-4 py-3">
             <dt className="text-[11px] text-muted-foreground">{s.label}</dt>
             <dd className={`text-2xl font-bold tabular-nums ${s.tone}`} dir="ltr">
-              {s.value}
+              <AnimatedNumber value={s.value} />
             </dd>
           </div>
         ))}

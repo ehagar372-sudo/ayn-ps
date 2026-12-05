@@ -1,12 +1,15 @@
 'use client'
 
 import { Moon, Sun } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 const COOKIE = 'ain-theme'
 
 export function AppPreferences() {
+  const pathname = usePathname()
   const [dark, setDark] = useState(true)
+  const position = pathname === '/report' ? 'top-24 end-4' : pathname === '/sign-in' || pathname === '/sign-up' ? 'top-4 end-4' : 'bottom-4 end-4'
 
   useEffect(() => {
     const stored = document.cookie.match(new RegExp(`(?:^|; )${COOKIE}=(dark|light)`))?.[1]
@@ -23,11 +26,11 @@ export function AppPreferences() {
   }
 
   return (
-    <div className="fixed bottom-4 end-4 z-[60]">
+    <div className={`fixed ${position} z-[60]`}>
       <button
         type="button"
         onClick={toggleTheme}
-        className="flex size-10 items-center justify-center rounded-xl border border-border bg-card/90 text-muted-foreground shadow-lg backdrop-blur transition-colors hover:text-foreground"
+        className="flex size-10 items-center justify-center rounded-xl border border-border bg-card/95 text-muted-foreground shadow-lg backdrop-blur transition-colors hover:border-cyan/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-cyan"
         aria-label={dark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
         title={dark ? 'الوضع الفاتح' : 'الوضع الداكن'}
       >

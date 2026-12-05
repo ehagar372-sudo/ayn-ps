@@ -44,7 +44,7 @@ export default async function HomePage() {
   const staff = canAccessDashboard(await getAccess())
 
   return (
-    <main className="min-h-screen">
+    <main className="page-enter min-h-screen">
       <IntroSplash />
 
       <header className="sticky top-0 z-30 border-b border-border bg-card/60 backdrop-blur">
@@ -108,8 +108,8 @@ export default async function HomePage() {
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          {TRACKS.map((track) => (
-            <article key={track.id} className="glass rounded-2xl p-6 md:p-8">
+          {TRACKS.map((track, index) => (
+            <article key={track.id} style={{ animationDelay: `${index * 80}ms` }} className="animate-card-enter glass rounded-2xl p-6 md:p-8">
               <header className="mb-6 flex items-center justify-between gap-3">
                 <h3 className="text-xl font-bold">{track.title}</h3>
                 <span className="rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs text-muted-foreground">{track.badge}</span>

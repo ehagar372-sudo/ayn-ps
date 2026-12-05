@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { count, desc, gte, sql } from 'drizzle-orm'
 import { Download } from 'lucide-react'
 import { SectionShell } from '@/components/supervisor/section-shell'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 import { db } from '@/lib/db'
 import { incidents } from '@/lib/db/schema'
 import { requireStaffPage } from '@/lib/guards'
@@ -69,7 +70,7 @@ function BarList({ title, items, total }: { title: string; items: { label: strin
                 </span>
               </span>
               <span className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                <span className="block h-full rounded-full bg-cyan" style={{ width: `${total ? (item.value / total) * 100 : 0}%` }} />
+                <span className="block h-full rounded-full bg-cyan transition-[width] duration-700" style={{ width: `${total ? (item.value / total) * 100 : 0}%` }} />
               </span>
             </li>
           ))}
@@ -97,7 +98,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       active="reports"
       isAdmin={access.role === 'admin'}
       title="التقارير"
-      description="ملخص البلاغات المسجّلة في قاعدة بيانات النظام: بلاغات المواطنين وما يصل عبر واجهة الاستقبال."
+      description="ملخص البلاغات المسجّلة فعليًا في قاعدة البيانات، بما فيها بلاغات المواطنين والأحداث المستقبلة."
       actions={
         <a
           href={`/api/export/incidents?range=${range.key}`}
@@ -140,7 +141,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               <div key={k.l} className="glass rounded-2xl p-4">
                 <dt className="text-xs text-muted-foreground">{k.l}</dt>
                 <dd className={`mt-1 text-3xl font-bold tabular-nums ${k.tone}`} dir="ltr">
-                  {k.v}
+                  <AnimatedNumber value={k.v} />
                 </dd>
               </div>
             ))}

@@ -11,19 +11,22 @@ function CameraTile({
   onFocus,
   onDispatch,
   large,
+  animationIndex,
 }: {
   cam: Cam
   focused: boolean
   onFocus: () => void
   onDispatch: () => void
   large?: boolean
+  animationIndex: number
 }) {
   const sev = SEVERITY_CLASS[cam.severity]
   const isAlert = cam.status === 'alert'
 
   return (
     <article
-      className={`group relative aspect-video overflow-hidden rounded-xl border bg-background lift ${
+      style={{ animationDelay: `${animationIndex * 55}ms` }}
+      className={`animate-card-enter group relative aspect-video overflow-hidden rounded-xl border bg-background lift ${
         isAlert ? `${sev.border} ${sev.ring}` : 'border-border hover:border-cyan/50 hover:glow-cyan'
       } ${focused ? 'ring-2 ring-cyan' : ''} ${large ? 'sm:col-span-2 sm:row-span-3' : ''}`}
     >
@@ -94,17 +97,18 @@ function CameraTile({
 
         <div className="flex translate-y-2 items-center gap-1 rounded-lg border border-border bg-background/80 p-1 opacity-0 backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
           {[
-            { icon: ZoomIn, label: 'تكبير', onClick: onFocus },
-            { icon: Camera, label: 'لقطة فورية' },
-            { icon: Send, label: 'إرسال بلاغ يدوي', onClick: onDispatch, danger: true },
-          ].map(({ icon: Icon, label, onClick, danger }) => (
+            { icon: ZoomIn, label: 'التركيز على الكاميرا', onClick: onFocus },
+            { icon: Camera, label: 'اللقطة غير متاحة', disabled: true },
+            { icon: Send, label: 'إضافة بلاغ توضيحي', onClick: onDispatch, danger: true },
+          ].map(({ icon: Icon, label, onClick, danger, disabled }) => (
             <button
               key={label}
               type="button"
               aria-label={label}
               title={label}
               onClick={onClick}
-              className={`flex size-7 items-center justify-center rounded-md transition-colors ${
+              disabled={disabled}
+              className={`flex size-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                 danger ? 'text-police hover:bg-police/15' : 'text-muted-foreground hover:bg-cyan/15 hover:text-cyan'
               }`}
             >
@@ -131,10 +135,10 @@ export function CameraGrid({
   query?: string
 }) {
   const visibleCameras = CAMERAS.filter((cam) => !query.trim() || `${cam.id} ${cam.number} ${cam.location}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-  const primaryId = focusedId ?? visibleCameras[0]?.id ?? CAMERAS[0].id
+  const primaryId = visibleCameras.some((camera) => camera.id === focusedId) ? focusedId : visibleCameras[0]?.id
   const ordered =
-    layout === 'focus'
-      ? [...CAMERAS].sort((a, b) => (a.id === primaryId ? -1 : b.id === primaryId ? 1 : 0))
+    layout === 'focus' && primaryId
+      ? [...visibleCameras].sort((a, b) => (a.id === primaryId ? -1 : b.id === primaryId ? 1 : 0))
       : visibleCameras
 
   const gridClass =
@@ -164,6 +168,7 @@ export function CameraGrid({
             cam={cam}
             focused={focusedId === cam.id}
             large={layout === 'focus' && i === 0}
+            animationIndex={i}
             onFocus={() => onFocus(cam.id)}
             onDispatch={() => onDispatch(cam.id)}
           />
